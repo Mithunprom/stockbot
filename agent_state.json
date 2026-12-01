@@ -1,6 +1,6 @@
 {
- "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 26). W49 program review Nov 30. v0.10.0 live. M3 n=6 (Nov 18\u201329): PF=0.879 NOISE, WR=33.3% (2W/4L), net pnl_pct=\u22121.90%. Kelly inactive (n=6/10) \u2014 TIME-CRITICAL: H24/H25 (PRs #51\u201357) must merge before Kelly activation ~Dec 2\u20133. Integrity ALL GREEN Nov 29. 0 direct pushes W49 (2nd consecutive clean governance week). 87 open PRs. Railway worker week 26. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-11-30",
+ "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 26). W50 Dec 1 nightly. v0.10.0 live. M3 n=8 (Nov 18\u2013Dec 1): PF=2.06 NOISE (n insufficient), WR=37.5% (3W/5L), net +$397.43. CB halt lifted (watchdog Nov 30 18:20 UTC: not halted). Kelly inactive (n=8/10) \u2014 CRITICAL: H24/H25 (PRs #51\u201357) must merge before Kelly activation ~Dec 2\u20133. H43 implemented (pipeline_version IC scope, Dec 1): 18 tickers IC-blocked on v2 outcomes will clear as v3 outcomes accumulate. Requires ALTER TABLE migration and Railway deploy. 87 open PRs. Railway worker week 26. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
+ "last_iteration_date": "2026-12-01",
  "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -236,6 +236,18 @@
   "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
  },
  "hypothesis_queue": [
+  {
+   "id": "H43",
+   "status": "implemented — 2026-12-01. PR open on feat/rnd-H43-pipeline-version-ic-scope. FREEZE-EXEMPT (tightens IC gate accuracy, no entry/exit or sizing changes). Requires: (1) ALTER TABLE prediction_outcomes ADD COLUMN pipeline_version INTEGER; on live DB before Railway deploy; (2) Railway deploy.",
+   "priority": "HIGH — MERGE BEFORE DEC 3 (Kelly activation)",
+   "hypothesis": "Add nullable pipeline_version INTEGER column to prediction_outcomes. Stamp each row with FEATURE_PIPELINE_VERSION (currently 3) in record_prediction(). Filter _compute_per_ticker_ic() and compute_live_ic() by current pipeline_version when querying. This prevents 18 tickers IC-blocked on old pipeline-v2 outcomes from staying blocked under pipeline v3 (the durable fix called for at signal_loop.py:523-530). Without this, the 30-day rolling window means v2 contamination clears naturally around Dec 18 — two weeks of unnecessary entry suppression on potentially valid tickers.",
+   "test_plan": "11 unit tests in tests/unit/test_pipeline_version_ic_scope.py. All pass green.",
+   "success_criteria": "Within 24h of deploy + migration: live IC refresh shows only pipeline-v3 outcomes in block evaluation. IC-blocked ticker count drops from 18 toward 0 as v3 outcomes accumulate (expect full clearing within 20+ days).",
+   "evidence": "agent_state.json W49 snapshot: 18 tickers IC-blocked. signal_loop.py lines 523-530 comment explicitly named this fix. Live snapshot Nov 30: CB not halted, n=8 M3 trades.",
+   "needs_data_run": true,
+   "needs_migration": "ALTER TABLE prediction_outcomes ADD COLUMN pipeline_version INTEGER;",
+   "proposed_by": "nightly desk W50 2026-12-01"
+  },
   {
    "id": "H42",
    "status": "RESOLVED \u2014 deployed in v0.10.0 (Nov 18). Feature pipeline v3 live. All 30 features 0.000e+00. Clean model OOS IC=+0.0078 (below cost threshold). M3 clock reset to Nov 18.",

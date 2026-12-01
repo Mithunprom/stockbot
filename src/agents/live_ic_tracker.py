@@ -90,6 +90,7 @@ class LiveICTracker:
         pred_return: float,
         dir_prob: float,
         ensemble_signal: float | None = None,
+        pipeline_version: int | None = None,
     ) -> None:
         """Store a prediction for later comparison with actual returns.
 
@@ -102,6 +103,10 @@ class LiveICTracker:
             pred_return: LightGBM predicted 15-bar forward return.
             dir_prob: LightGBM direction probability P(up).
             ensemble_signal: Weighted ensemble signal value.
+            pipeline_version: FEATURE_PIPELINE_VERSION from indicators.py.
+                Stamps each row so IC queries can be scoped to the current
+                pipeline, preventing old-version outcomes from blocking entries
+                under a new pipeline (the durable fix noted at signal_loop.py).
         """
         try:
             async with self._sf() as session:
@@ -111,6 +116,7 @@ class LiveICTracker:
                     pred_return=pred_return,
                     dir_prob=dir_prob,
                     ensemble_signal=ensemble_signal,
+                    pipeline_version=pipeline_version,
                 )
                 session.add(outcome)
                 await session.commit()
@@ -347,7 +353,11 @@ class LiveICTracker:
 
     # ── IC computation ────────────────────────────────────────────────────────
 
-    async def compute_live_ic(self, window_days: int = 7) -> dict[str, Any]:
+    async def compute_live_ic(
+        self,
+        window_days: int = 7,
+        pipeline_version: int | None = None,
+    ) -> dict[str, Any]:
         """Compute rolling live IC over a specified window.
 
         IC = Spearman rank correlation between pred_return and actual_return_15m.
@@ -355,6 +365,9 @@ class LiveICTracker:
 
         Args:
             window_days: Number of days to look back (default 7).
+            pipeline_version: When set, restrict to outcomes recorded under this
+                feature pipeline version. Prevents cross-version contamination
+                when FEATURE_PIPELINE_VERSION changes.
 
         Returns:
             Dict with ic, dir_acc, n_predictions, period_start, period_end.
@@ -364,15 +377,20 @@ class LiveICTracker:
 
         try:
             async with self._sf() as session:
+                conditions = [
+                    PredictionOutcome.actual_return_15m.isnot(None),
+                    PredictionOutcome.timestamp >= cutoff,
+                ]
+                if pipeline_version is not None:
+                    conditions.append(
+                        PredictionOutcome.pipeline_version == pipeline_version
+                    )
                 result = await session.execute(
                     select(
                         PredictionOutcome.pred_return,
                         PredictionOutcome.actual_return_15m,
                         PredictionOutcome.dir_prob,
-                    ).where(
-                        PredictionOutcome.actual_return_15m.isnot(None),
-                        PredictionOutcome.timestamp >= cutoff,
-                    ).order_by(PredictionOutcome.timestamp)
+                    ).where(*conditions).order_by(PredictionOutcome.timestamp)
                 )
                 rows = result.all()
         except Exception as exc:
@@ -432,7 +450,10 @@ class LiveICTracker:
     # ── Per-ticker IC breakdown ───────────────────────────────────────────────
 
     async def _compute_per_ticker_ic(
-        self, window_days: int = 7, since: datetime | None = None
+        self,
+        window_days: int = 7,
+        since: datetime | None = None,
+        pipeline_version: int | None = None,
     ) -> dict[str, dict[str, Any]]:
         """Compute IC and directional accuracy per ticker.
 
@@ -443,6 +464,10 @@ class LiveICTracker:
                 avoid judging the current pipeline by a PREVIOUS pipeline's
                 prediction record (Pipeline B's June history once blocked
                 10/20 tickers for the freshly deployed Pipeline A).
+            pipeline_version: When set, restrict to outcomes recorded under this
+                feature pipeline version. The durable replacement for `since`
+                (see signal_loop.py comment) — avoids cross-version IC
+                contamination without discarding same-version history on restart.
 
         Returns:
             Dict mapping ticker -> {ic, dir_acc, n} for tickers with >= 20 predictions.
@@ -454,15 +479,20 @@ class LiveICTracker:
 
         try:
             async with self._sf() as session:
+                conditions = [
+                    PredictionOutcome.actual_return_15m.isnot(None),
+                    PredictionOutcome.timestamp >= cutoff,
+                ]
+                if pipeline_version is not None:
+                    conditions.append(
+                        PredictionOutcome.pipeline_version == pipeline_version
+                    )
                 result = await session.execute(
                     select(
                         PredictionOutcome.ticker,
                         PredictionOutcome.pred_return,
                         PredictionOutcome.actual_return_15m,
-                    ).where(
-                        PredictionOutcome.actual_return_15m.isnot(None),
-                        PredictionOutcome.timestamp >= cutoff,
-                    ).order_by(
+                    ).where(*conditions).order_by(
                         PredictionOutcome.ticker,
                         PredictionOutcome.timestamp,
                     )

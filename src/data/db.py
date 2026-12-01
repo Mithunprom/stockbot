@@ -301,6 +301,7 @@ class PredictionOutcome(Base):
     actual_return_15m = Column(Float)                     # actual 15-bar forward return
     actual_return_30m = Column(Float)                     # actual 30-bar forward return
     filled_at = Column(TIMESTAMP(timezone=True))          # when actuals were filled
+    pipeline_version = Column(Integer)                    # FEATURE_PIPELINE_VERSION at record time
 
 
 # ─── Engine & session factory ──────────────────────────────────────────────────

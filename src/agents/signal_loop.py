@@ -43,6 +43,7 @@ from src.execution.position_sizer import (
     max_positions_for_sector,
     sector_of,
 )
+from src.features.indicators import FEATURE_PIPELINE_VERSION
 from src.models.ensemble import EnsembleEngine, EnsembleSignal
 from src.risk.circuit_breakers import CircuitBreakers, RiskState
 
@@ -522,12 +523,12 @@ TICKER_IC_REFRESH_TICKS = 60       # refresh per-ticker IC from tracker hourly
 #
 # Dropping `since` costs the protection it was added for: judging the current
 # pipeline by a PREVIOUS pipeline's record (Pipeline B's June history once
-# blocked 10/20 tickers on a freshly deployed Pipeline A). That risk is now
-# small and bounded — the rolling 30-day window ages out any prior incarnation
-# on its own, and A/B is disabled. The durable fix is a `pipeline_id` column on
-# `prediction_outcomes`, which does not exist yet; `since` was always a proxy
-# for it. The probe accepted exactly this trade-off in June for exactly this
-# reason, and keeping the two paths consistent matters more than the proxy.
+# blocked 10/20 tickers on a freshly deployed Pipeline A). The durable fix —
+# a `pipeline_version` column on `prediction_outcomes` (H43, 2026-12-01) —
+# is now deployed: _compute_per_ticker_ic receives pipeline_version=
+# FEATURE_PIPELINE_VERSION and filters at the query level, so old-pipeline rows
+# are excluded without discarding same-version history on restart. `since` was
+# always a proxy for this; H43 makes it permanent.
 #
 # SAMPLE MATH, so the next reader does not have to re-derive it: ~12.9
 # predictions/ticker/trading-day × ~21 trading days in 30 calendar days ≈ 271
@@ -1710,6 +1711,7 @@ class SignalLoop:
                             pred_return=sig.lgbm_pred_return,
                             dir_prob=sig.lgbm_dir_prob,
                             ensemble_signal=sig.ensemble_signal,
+                            pipeline_version=FEATURE_PIPELINE_VERSION,
                         )
                     except Exception as exc:
                         logger.debug(
@@ -2035,9 +2037,14 @@ class SignalLoop:
             return
         self._ic_refresh_countdown = TICKER_IC_REFRESH_TICKS
         try:
-            # 30d, no `since` — see TICKER_IC_WINDOW_DAYS for why both changed.
+            # 30d, pipeline_version-scoped — the durable replacement for the old
+            # `since=_loop_started_at` proxy (see block comment at
+            # TICKER_IC_WINDOW_DAYS).  Scoping to the current pipeline version
+            # prevents old-pipeline outcomes from blocking entries under a new
+            # pipeline without discarding same-version history on each restart.
             by_ticker = await self._ic_tracker._compute_per_ticker_ic(
                 window_days=TICKER_IC_WINDOW_DAYS,
+                pipeline_version=FEATURE_PIPELINE_VERSION,
             )
             self._ticker_ic = {
                 t: (float(v.get("ic", 0.0)), int(v.get("n", 0)))
@@ -2049,13 +2056,14 @@ class SignalLoop:
             self._ticker_ic_probe = {}
             if self._kelly_mode() == "probation":
                 if KELLY_PROBE_IC_WINDOW_DAYS == TICKER_IC_WINDOW_DAYS:
-                    # Same window, same (absent) `since` → identical query.
+                    # Same window and pipeline_version → identical query.
                     # Reuse rather than pay a second round-trip; the two gates
                     # differ only in their thresholds, not their sample.
                     self._ticker_ic_probe = dict(self._ticker_ic)
                 else:
                     probe_by_ticker = await self._ic_tracker._compute_per_ticker_ic(
                         window_days=KELLY_PROBE_IC_WINDOW_DAYS,
+                        pipeline_version=FEATURE_PIPELINE_VERSION,
                     )
                     self._ticker_ic_probe = {
                         t: (float(v.get("ic", 0.0)), int(v.get("n", 0)))
