@@ -347,7 +347,9 @@ class LiveICTracker:
 
     # ── IC computation ────────────────────────────────────────────────────────
 
-    async def compute_live_ic(self, window_days: int = 7) -> dict[str, Any]:
+    async def compute_live_ic(
+        self, window_days: int = 7, since: datetime | None = None
+    ) -> dict[str, Any]:
         """Compute rolling live IC over a specified window.
 
         IC = Spearman rank correlation between pred_return and actual_return_15m.
@@ -355,12 +357,17 @@ class LiveICTracker:
 
         Args:
             window_days: Number of days to look back (default 7).
+            since: Optional hard lower bound. Predictions before this timestamp
+                are excluded even if inside the window. Useful for epoch-scoped
+                IC queries (e.g. M3 epoch started 2026-11-18).
 
         Returns:
             Dict with ic, dir_acc, n_predictions, period_start, period_end.
             Returns zeroed metrics if insufficient data (< 30 predictions).
         """
         cutoff = datetime.now(timezone.utc) - timedelta(days=window_days)
+        if since is not None and since > cutoff:
+            cutoff = since
 
         try:
             async with self._sf() as session:

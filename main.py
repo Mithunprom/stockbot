@@ -1337,6 +1337,20 @@ async def diagnostics() -> JSONResponse:
     if _ab_runner is not None and _signal_loop_b is not None:
         result["pipeline_b"] = _pipeline_diagnostics(_signal_loop_b, "pipeline_b")
 
+    # Aggregate live IC scoped to the M3 epoch (v0.10.0 deploy, 2026-11-18).
+    # Directly answers "does alpha exist?" without waiting for a full report run.
+    tracker = getattr(app.state, "live_ic_tracker", None)
+    if tracker is not None:
+        try:
+            m3_epoch = datetime(2026, 11, 18, 0, 0, 0, tzinfo=timezone.utc)
+            result["live_ic_m3"] = await tracker.compute_live_ic(
+                window_days=90, since=m3_epoch
+            )
+        except Exception as _exc:
+            result["live_ic_m3"] = {"error": str(_exc), "note": "IC query failed"}
+    else:
+        result["live_ic_m3"] = None
+
     return JSONResponse(content=result)
 
 
