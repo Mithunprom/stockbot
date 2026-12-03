@@ -1232,6 +1232,7 @@ async def diagnostics() -> JSONResponse:
         probe_eligible = set(summary.get("tickers_probe_eligible", []))
         probe_budget_left = summary.get("probation_entries_today", 0) < 1
 
+        ic_blocked_set = set(summary.get("tickers_ic_blocked", []))
         gate_analysis: list[dict[str, Any]] = []
         for sig in raw_signals[:10]:
             pred_ret = float(sig.lgbm_pred_return)
@@ -1244,6 +1245,10 @@ async def diagnostics() -> JSONResponse:
             probation_block = probation_active and not (
                 probe_budget_left and sig.ticker in probe_eligible
             )
+            # Gate 4 mirror: IC block is checked in _would_trade() but was
+            # missing here, causing false would_trade: true in diagnostics for
+            # tickers the real entry path silently rejects. (H43, Dec 2026)
+            ic_block = sig.ticker in ic_blocked_set
 
             gate_analysis.append({
                 "ticker": sig.ticker,
@@ -1253,13 +1258,14 @@ async def diagnostics() -> JSONResponse:
                 "passes_pred_return_gate": passes_pred,
                 "passes_dir_prob_gate": passes_dir,
                 "passes_both_gates": passes_both,
-                "would_trade": passes_both and not cooldown_active and not probation_block,
+                "would_trade": passes_both and not cooldown_active and not probation_block and not ic_block,
                 "blocked_by": (
                     []
                     + (["pred_return_too_small"] if not passes_pred else [])
                     + (["dir_prob_in_dead_zone"] if not passes_dir else [])
                     + (["ticker_cooldown"] if cooldown_active else [])
                     + (["kelly_probation"] if probation_block else [])
+                    + (["ic_blocked"] if ic_block else [])
                     + (["managed_heat_too_high"] if summary.get("managed_heat", 0) >= 0.80 else [])
                 ),
             })
