@@ -2471,6 +2471,8 @@ class SignalLoop:
         if self._pm.portfolio_value >= PDT_EQUITY_THRESHOLD:
             return True
         budget = PDT_MAX_DAY_TRADES - self._daytrade_count
+        if reason == "session_close":
+            return True  # mandatory flatten — never PDT-blocked
         if reason == "stop_loss":
             return budget >= 1
         if reason == "take_profit":
@@ -3163,8 +3165,22 @@ class SignalLoop:
                 # Back off after a failed exit order instead of re-firing
                 # every minute (the April XOM loop spammed hundreds of sells)
                 if self._exit_fail_cooldown.get(ticker, 0) > 0:
-                    self._bars_held[ticker] = self._bars_held.get(ticker, 0) + 1
-                    return False
+                    # SESSION CLOSE OVERRIDE — the exit backoff cannot block
+                    # mandatory end-of-session flattening. Without this, a
+                    # failed sell at 15:55 ET sets the 3-bar cooldown and all
+                    # retry ticks (15:56-15:59 ET) are silently skipped,
+                    # handing the position to the watchdog IBR path 30 min
+                    # late. Root cause of TSLA/SNDK/NFLX IBR exits Dec 2026.
+                    if self._session_boundary_crossed(ticker):
+                        del self._exit_fail_cooldown[ticker]
+                        logger.warning(
+                            "exit_fail_cooldown_bypassed_session_close",
+                            ticker=ticker,
+                            note="session_close overrides exit backoff to prevent IBR",
+                        )
+                    else:
+                        self._bars_held[ticker] = self._bars_held.get(ticker, 0) + 1
+                        return False
 
                 # Check exit conditions
                 exit_reason = self._check_sizing_exit(ticker, price, sig)
