@@ -1,7 +1,7 @@
 {
- "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 26). W49 program review Nov 30. v0.10.0 live. M3 n=6 (Nov 18\u201329): PF=0.879 NOISE, WR=33.3% (2W/4L), net pnl_pct=\u22121.90%. Kelly inactive (n=6/10) \u2014 TIME-CRITICAL: H24/H25 (PRs #51\u201357) must merge before Kelly activation ~Dec 2\u20133. Integrity ALL GREEN Nov 29. 0 direct pushes W49 (2nd consecutive clean governance week). 87 open PRs. Railway worker week 26. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-11-30",
- "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
+ "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 27). W50 nightly Dec 4. v0.10.0 live. M3 n=15 closed (Nov 18\u2013Dec 2): PF=3.23 CONTAMINATED (3/15 IBR exits), PF=1.94 ex-IBR (n=12 clean), WR=53.3%. CRITICAL: Kelly ACTIVATED Dec 2-3 (fraction=0.4629, mode=normal, n=12) WITHOUT H24/H25 guards (PRs #51-57 unmerged, 15 weeks). IBR EXIT REGRESSION: 3 trades (TSLA Nov-30, SNDK/NFLX Dec-1) exited via integrity_broker_reconcile at 16:25 ET instead of session_close at 15:55 ET. Root cause: 3-bar exit_fail_cooldown silences all retry ticks when a sell order fails at 15:55 ET. H43 fix implemented and PR opened. 87 open PRs. Railway worker week 27. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
+ "last_iteration_date": "2026-12-04",
+ "active_hypothesis": "H43 \u2014 Session-close wall-clock bypass regression. Root cause: when a session_close sell order fails at 15:55 ET (Alpaca API error), _act_on_signal sets _exit_fail_cooldown[ticker]=3 and backs off for 3 bars. Since market closes at 15:59 ET, only 4 more ticks are possible (15:56-15:59), so the 3-bar cooldown silently consumes those ticks and the position falls through to the watchdog IBR path 30 minutes late. Evidence: 3/15 M3 v0.10.0 trades exited via integrity_broker_reconcile at 16:25 ET instead of session_close at 15:55 ET \u2014 TSLA Nov-30-2026, SNDK and NFLX Dec-01-2026. On both days a subset of same-day positions exited cleanly while the remainder went IBR, consistent with per-ticker order failure then 3-bar cooldown silencing retries. Fix: (1) bypass exit_fail_cooldown when _session_boundary_crossed(ticker) is True; (2) allow session_close in _pdt_exit_allowed for sub-$25k accounts (latent bug). PR opened. 4 unit tests pass.",
  "metrics_history": {
   "baseline_sharpe": 0.0,
   "current_sharpe": 0.0,
@@ -118,6 +118,24 @@
     "note": "v0.9.4 session_close at 15:55 ET confirmed"
    }
   ],
+  "m3_v0100_n": 15,
+  "m3_v0100_win_rate": 0.533,
+  "m3_v0100_pf_all": 3.23,
+  "m3_v0100_pf_ex_ibr": 1.94,
+  "m3_v0100_net_pnl": 1347.41,
+  "m3_v0100_gross_profit": 1952.79,
+  "m3_v0100_gross_loss": 605.38,
+  "m3_v0100_ibr_exits": 3,
+  "m3_v0100_ibr_tickers": ["TSLA (ID 324 Nov-30)", "SNDK (ID 325 Dec-01)", "NFLX (ID 326 Dec-01)"],
+  "m3_v0100_exit_distribution": {
+   "session_close": 9,
+   "integrity_broker_reconcile": 3,
+   "take_profit": 1,
+   "trailing_stop": 2,
+   "stop_loss": 0
+  },
+  "m3_v0100_kelly_activation": "Kelly activated Dec 2-3 (fraction=0.4629, mode=normal, n=12/10) WITHOUT H24/H25 structural guards (PRs #51-57 unmerged 15 weeks). Structural risk: Aug-31 scenario (uncapped Kelly sizing) could replay.",
+  "m3_v0100_note": "M3 window Nov 18 2026 (v0.10.0 deploy: feature pipeline v3, clean retrain OOS IC=+0.0078). n=15 closed IDs 315-329 through Dec 2. PF=3.23 CONTAMINATED (3/15 IBR exits, 20%), PF=1.94 ex-IBR (n=12 clean). WR=53.3% (8W/7L all), 50.0% ex-IBR (6W/6L clean). Net PnL +$1347 all / +$545 ex-IBR. n<30: ALL NUMBERS ARE NOISE. Gate: n>=100 at PF>=1.2. 3 open positions Dec 3 (ARM/COIN/SMCI). IBR regression: H43 fix implemented Dec 4 (exit_fail_cooldown bypass at session_close). Do not interpret PF until n>=30.",
   "m3_v093_note": "M3 window Oct 8 2026 (v0.9.3\u2013v0.9.6: LGBM 100% ensemble). n=13 closed (Oct 8-16). PF=0.349 (NOISE n<30), WR=46.2% (6W/7L), net -$1506.99, gross_profit=$807.59, gross_loss=$2314.58, expectancy=-$115.92/trade. ZERO integrity_broker_reconcile exits. Oct 16: 6-entry batch at open (MRNA/HPE/STX/AMD/NOW/UNH), 5 losses, net -$1411.88. MRNA worst: -$736.97 stop_loss 17-min hold. IC fill job dead Oct 8-16 (v0.9.5 fixed Oct 16): entries traded without IC gate accumulating. Clock: Oct 8. Gate: n>=100 at PF>=1.2. Kelly: likely active/probation post-Oct 16 (n~14 in window; H24/H25 guards unmerged \u2014 CRITICAL).",
   "v060_note": "max_hold 390\u219230 (matches LightGBM FORWARD_N=15 training horizon). Research (horizon_sweep_2026-07-29.md): IC@15=0.169, IC@30=0.124, IC@390=0.004 (edge gone). Backtest OOS Jul 13-27: PF@30=4.55/win=77.3% vs PF@390=0.54/win=40.4%. Replicated on Jul 1-10 holdout. MAX_HOLD_EXTENSIONS 2\u21920 (30\u00d73=90 bars hits IC=0.06 region, never validated). SIZING_STAGNATION_BARS 390\u219230. SIZING_REVERSAL_BARS(45) now exceeds max_hold \u2014 signal_reversal exits disabled. 224 tests. STRATEGY CHANGE \u2014 M2 clock resets.",
   "v061_note": "Resume-persistence fix: /admin/resume-trading now snapshots immediately after resuming. Prior gap: resume issued outside market hours survived only in memory; any redeploy before open would re-apply the persisted halt, undoing the human decision silently.",
@@ -236,6 +254,20 @@
   "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
  },
  "hypothesis_queue": [
+  {
+   "id": "H43",
+   "status": "implemented — PR open (Dec 4). Code-freeze exempt (bug fix, risk-control integrity).",
+   "priority": "CRITICAL — measurement integrity (IBR exits contaminate PF metric). CODE RED scope.",
+   "hypothesis": "Session-close wall-clock bypass regression. When a session_close sell order fails at 15:55 ET (Alpaca API error), _act_on_signal sets _exit_fail_cooldown[ticker]=3 and backs off for 3 bars. Since market closes at 15:59 ET only 4 more ticks are possible (15:56-15:59), so the 3-bar cooldown silently consumes them and the position falls through to the watchdog IBR path 30 minutes late. Secondary latent bug: _pdt_exit_allowed('session_close',...) returned False for sub-$25k accounts, blocking mandatory flattening.",
+   "evidence": "3/15 M3 v0.10.0 trades via IBR at 16:25 ET instead of session_close at 15:55 ET: TSLA ID324 Nov-30, SNDK ID325 Dec-01, NFLX ID326 Dec-01. On both days a subset exited cleanly while others went IBR — consistent with per-ticker order failure + 3-bar cooldown silencing retries.",
+   "fix": "1. In _act_on_signal: bypass exit_fail_cooldown when _session_boundary_crossed(ticker) is True. 2. In _pdt_exit_allowed: add session_close to always-allowed exits.",
+   "test_plan": "4 unit tests in test_session_close_no_cooldown_block.py using inspect.getsource() to verify structural constraints. All pass.",
+   "success_criteria": "0 IBR exits at 16:25 ET for same-day positions from Dec 4 forward. Exit distribution: session_close at 15:55 ET for all same-day positions not hitting earlier barriers.",
+   "proposed_by": "claude-code R&D desk Dec 4 2026",
+   "added": "2026-12-04",
+   "code_freeze_exempt": true,
+   "freeze_reason": "risk-control bug fix (exit bypass) + measurement integrity (IBR exit contamination)"
+  },
   {
    "id": "H42",
    "status": "RESOLVED \u2014 deployed in v0.10.0 (Nov 18). Feature pipeline v3 live. All 30 features 0.000e+00. Clean model OOS IC=+0.0078 (below cost threshold). M3 clock reset to Nov 18.",
@@ -1134,7 +1166,7 @@
   "exit_criteria": "integrity clean 5 trading days + Kelly window sane + >=1 hypothesis at data_run",
   "exit_criteria_status": {
    "integrity_clean_5_days": "\u2705 MET \u2014 5 consecutive clean days (2026-07-24 through 2026-07-28). Sentinel ALL GREEN at 08:25 UTC 2026-07-28. All 5 checks pass. Continuing clean: ALL GREEN Aug 12 21:25 UTC.",
-   "kelly_window_sane": "\u2705 FRESH \u2014 Kelly epoch re-seed Sep 29 (owner-authorized). Sep 21 outcomes excluded via KELLY_EPOCH env var. Window starts fresh at epoch date. Entries resumed Sep 29. CAVEAT: structural guards H24 (PRs #51-54) and H25 (PRs #56-57) still unmerged \u2014 structural risk persists as Kelly window rebuilds under M3. Monitor fraction closely as trades accumulate.",
+   "kelly_window_sane": "\u26a0\ufe0f ESCALATION \u2014 Kelly NOW ACTIVE (Dec 2-3 2026) at fraction=0.4629 WITHOUT structural guards H24/H25 (PRs #51-57 unmerged, 15 weeks). Kelly activated after M3 v0.10.0 accumulated sufficient window. Structural risk: intraday session loss halt, cluster-day cap, and per-entry notional cap are ALL absent. Aug-31 scenario (uncapped Kelly sizing) could replay. Owner must merge PRs #51-57 before next trading session. CODE RED exit criterion kelly_window_sane NOT MET until guards merged.",
    "hypothesis_at_data_run": "\u274c BLOCKED \u2014 Railway worker not yet enabled (15 consecutive weeks outstanding since Jul 15). Owner must set AGENT_WORKER_ENABLE=true + Alpaca paper keys. ~10 min action. Blocks CODE RED exit + all H0\u2013H12+ validations."
   }
  },
