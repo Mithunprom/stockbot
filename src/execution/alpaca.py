@@ -211,6 +211,41 @@ class AlpacaOrderRouter:
             client.cancel_order_by_id(str(order.id))
         except Exception:
             pass
+
+        # H43: Final status check — cancel may have raced with the fill.
+        # If the order filled before the cancel landed, return the real fill
+        # so the caller books the exit correctly.  Without this, the signal
+        # loop sees status="timeout", skips all bookkeeping, and the
+        # position stays open in the DB while the broker shows flat →
+        # integrity_broker_reconcile (observed in 5/26 M3 trades, v0.10.0).
+        try:
+            final = client.get_order_by_id(str(order.id))
+            final_status = (
+                final.status.value if hasattr(final.status, "value") else str(final.status)
+            )
+            if final_status in ("filled", "partially_filled"):
+                logger.info(
+                    "order_fill_recovered_after_timeout",
+                    order_id=str(order.id),
+                    ticker=req.ticker,
+                    final_status=final_status,
+                    filled_qty=float(final.filled_qty or 0),
+                    filled_avg_price=float(final.filled_avg_price or 0),
+                )
+                return OrderResult(
+                    order_id=str(order.id),
+                    ticker=req.ticker,
+                    side=req.side,
+                    qty=req.qty,
+                    filled_qty=float(final.filled_qty or 0),
+                    filled_avg_price=float(final.filled_avg_price or 0),
+                    status=final_status,
+                    submitted_at=order.submitted_at,
+                    filled_at=final.filled_at,
+                )
+        except Exception:
+            pass
+
         return OrderResult(
             order_id=str(order.id),
             ticker=req.ticker,
