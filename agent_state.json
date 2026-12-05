@@ -1,7 +1,7 @@
 {
- "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 26). W49 program review Nov 30. v0.10.0 live. M3 n=6 (Nov 18\u201329): PF=0.879 NOISE, WR=33.3% (2W/4L), net pnl_pct=\u22121.90%. Kelly inactive (n=6/10) \u2014 TIME-CRITICAL: H24/H25 (PRs #51\u201357) must merge before Kelly activation ~Dec 2\u20133. Integrity ALL GREEN Nov 29. 0 direct pushes W49 (2nd consecutive clean governance week). 87 open PRs. Railway worker week 26. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-11-30",
- "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
+ "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 27). W50 nightly run Dec 5. v0.10.0 live. M3 n=26 (Nov 18\u2013Dec 4): WR=34.6% (9W/17L), PF=0.934 NOISE, net ~-$140 USD. 5/26 (19.2%) exits via integrity_broker_reconcile \u2014 H43 bug identified and fixed (fill-timeout cancel-race, alpaca.py). Kelly active (n=27, fraction=0.1858). 87+ open PRs. Railway worker week 27. EMAIL_ALERTS_ENABLED=false CRITICAL (CB halt is SILENT).",
+ "last_iteration_date": "2026-12-05",
+ "active_hypothesis": "H43 \u2014 IMPLEMENTED 2026-12-05. Fill-timeout last-chance status check in src/execution/alpaca.py. Root cause of 5/26 M3 trades (19.2%) exiting via integrity_broker_reconcile in v0.10.0: when _submit_sync times out and cancel_order_by_id raises, the order can fill at broker after the cancel attempt. Original code always returned status='timeout' unconditionally; signal loop skips all bookkeeping for non-filled results, leaving DB row open while broker shows flat. Fix: after cancel attempt, final get_order_by_id check recovers any late fill and returns the correct OrderResult so exit is booked normally. 8 unit tests added (tests/unit/test_alpaca_fill_timeout.py), all green. Expected impact: eliminate integrity_broker_reconcile exits from cancel-race scenario. PR opened for review.",
  "metrics_history": {
   "baseline_sharpe": 0.0,
   "current_sharpe": 0.0,
@@ -236,6 +236,22 @@
   "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
  },
  "hypothesis_queue": [
+  {
+   "id": "H43",
+   "status": "implemented — 2026-12-05. PR opened for review. 8 unit tests green.",
+   "hypothesis": "Fill-timeout last-chance status check in src/execution/alpaca.py. After FILL_TIMEOUT expires, _submit_sync attempts cancel then unconditionally returns status='timeout'. If cancel_order_by_id raises (network error, Alpaca 500) or the cancel arrives after the fill was matched (race condition), the order fills at the broker while the signal loop sees status='timeout' and skips all exit bookkeeping. Position stays open in DB while broker shows flat → Integrity Sentinel later reconciles these as integrity_broker_reconcile exits. Observed: 5/26 M3 trades (19.2%) in v0.10.0 era. Fix: final get_order_by_id call after cancel attempt — if status is 'filled' or 'partially_filled', return the real OrderResult with correct fill data.",
+   "priority": "HIGH — freeze-exempt (corrects exit bookkeeping integrity, does not change entry logic or strategy). Directly reduces integrity_broker_reconcile rate.",
+   "added": "2026-12-05",
+   "added_by": "nightly desk W50 — diagnosed from 5/26 M3 v0.10.0 trades via integrity_broker_reconcile",
+   "pr_branch": "feat/rnd-H43-fill-timeout-last-chance",
+   "files_changed": [
+    "src/execution/alpaca.py",
+    "tests/unit/test_alpaca_fill_timeout.py"
+   ],
+   "expected_impact": "Eliminate integrity_broker_reconcile exits caused by cancel-race scenario. OOS: v0.9.3 era had 0% integrity_broker_reconcile; v0.10.0 jumped to 19.2%. This fix closes the most likely causal mechanism. Secondary cause (Scenario B: _write_trade_exit throws after _clear_sizing_state) remains open and tracked separately.",
+   "freeze_exempt": true,
+   "freeze_exempt_reason": "Corrects exit bookkeeping path integrity. No change to entry logic, signal weights, model, or risk controls."
+  },
   {
    "id": "H42",
    "status": "RESOLVED \u2014 deployed in v0.10.0 (Nov 18). Feature pipeline v3 live. All 30 features 0.000e+00. Clean model OOS IC=+0.0078 (below cost threshold). M3 clock reset to Nov 18.",
