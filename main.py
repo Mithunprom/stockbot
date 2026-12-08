@@ -1314,6 +1314,9 @@ async def diagnostics() -> JSONResponse:
             "max_open_positions": summary.get("max_open_positions"),
             "heat_ceiling": summary.get("heat_ceiling"),
             "tickers_on_cooldown": summary.get("tickers_on_cooldown", []),
+            # H46: tickers with active exit-fail cooldown (exit order failed,
+            # retry blocked for 3 bars). Non-empty signals live IBR risk.
+            "tickers_exit_fail_cooldown": summary.get("tickers_exit_fail_cooldown", []),
             "n_open_positions": summary.get("n_open_positions", 0),
             "portfolio_heat": summary.get("portfolio_heat", 0.0),
             "managed_heat": summary.get("managed_heat", 0.0),

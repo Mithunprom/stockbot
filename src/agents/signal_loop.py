@@ -1542,6 +1542,9 @@ class SignalLoop:
                 if n >= KELLY_PROBE_MIN_N and ic >= KELLY_PROBATION_MIN_TICKER_IC
             ],
             "tickers_on_cooldown": list(self._ticker_cooldown.keys()),
+            # Tickers where the last exit order failed and are waiting for a
+            # retry. Non-empty here means IBR contamination risk is live.
+            "tickers_exit_fail_cooldown": list(self._exit_fail_cooldown.keys()),
             "sector_notionals": self._compute_sector_notionals(),
             "data_fresh": self._data_fresh,
             "managed_heat": round(pm.managed_heat, 4),
