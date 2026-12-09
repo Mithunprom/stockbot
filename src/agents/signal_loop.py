@@ -2489,7 +2489,7 @@ class SignalLoop:
              positive-IC ticker instead of blocking everything forever
           4. Per-ticker live IC — never enter names the model is wrong on
           5. Position-count cap + portfolio heat ceiling + sector cap
-          6. Signal quality: pred_return above cost, dir_prob outside dead zone
+          6. Signal quality: pred_return positive and above cost, dir_prob >= 0.60
         """
         ticker = sig.ticker
 
@@ -2623,11 +2623,16 @@ class SignalLoop:
             return False
 
         # Gate 6: Signal quality (threshold self-calibrates to the live model)
+        # Long-only: pred_return must be positive (direction) and exceed cost
+        # (magnitude). dir_prob >= 0.60 enforces the same bar stated in the
+        # constant's comment. Using abs(pred_ret) with a dead-zone check passed
+        # bearish signals (dir_prob < 0.40) through in the RL execution path and
+        # produced misleading would_trade=True in diagnostics for negative-
+        # ensemble tickers such as BAC (dir_prob=0.19, ensemble=-0.62).
         pred_ret = float(sig.lgbm_pred_return)
         dir_prob = float(sig.lgbm_dir_prob)
-        lo, hi = SIZING_DIR_PROB_DEAD_ZONE
-        signal_ok = (abs(pred_ret) > self._dynamic_cost_threshold()
-                     and not (lo < dir_prob < hi))
+        _, hi = SIZING_DIR_PROB_DEAD_ZONE  # hi = 0.60; long entries need P(up) ≥ hi
+        signal_ok = pred_ret > self._dynamic_cost_threshold() and dir_prob >= hi
         return signal_ok
 
     def _update_kelly(self) -> None:

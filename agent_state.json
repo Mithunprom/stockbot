@@ -1,7 +1,7 @@
 {
- "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 27). W50 program review Dec 7. v0.10.0 live. M3 n=27 (Nov 18\u2013Dec 4): PF=0.932 NOISE (IBR-inflated; strategy-only PF=0.593), WR=33.3% (9W/18L), net \u2212$145.66, max DD $1,690.60. Kelly ACTIVATED Dec 2\u20133, f=0.1763 normal mode \u2014 benign activation (H24/H25 unmerged but no failure). IBR exits 6/27 (22%) \u2014 M3 contamination risk; H43 cluster (PRs #135\u2013139) addresses. 0 direct pushes W50 (3rd consecutive clean governance week). 90+ open PRs. Railway worker week 27. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-12-07",
- "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
+ "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 28). W50 Dec 9. v0.10.0 live. M3 n=39 (Nov 18\u2013Dec 8): PF=1.233 NOISE (IBR-inflated; strategy-only PF=0.989), WR=46.2% (18W/21L), net +$597.43, gross_profit=$3,165.83, gross_loss=$2,568.40. Dec 7\u20138 subwindow: n=12, WR=75% (9W/3L), PF=2.745, net +$743.07 (CHTR take_profit +$503.96, MSTR +$310.78, SMCI +$172.78). Kelly normal mode, f=0.1417, n=31. IBR exits 6/39 (15.4%) \u2014 contamination falling. H44 IMPLEMENTED Dec 9: long-only direction guard gap closed in _sizing_entry_gate_open() Gate 6 (BAC dir_prob=0.19 would_trade=true in diagnostics \u2014 RL path gap fixed). 0 direct pushes W50 (3rd consecutive clean governance week). 90+ open PRs. Railway worker week 28. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
+ "last_iteration_date": "2026-12-09",
+ "active_hypothesis": "H44 \u2014 IMPLEMENTED 2026-12-09. Long-only direction guard gap in _sizing_entry_gate_open() Gate 6. Bug: abs(pred_ret) > threshold AND NOT in dead_zone passed bearish signals (dir_prob < 0.40) through the RL execution path \u2014 confirmed by Dec 8 /diagnostics: BAC dir_prob=0.1919 ensemble=-0.6162 would_trade=True, MU dir_prob=0.347 ensemble=-0.3061 would_trade=True. Fix: pred_ret > threshold AND dir_prob >= 0.60 (hi end of SIZING_DIR_PROB_DEAD_ZONE). FREEZE-EXEMPT (closes a risk gap, cannot increase entry set, enforces existing design intent per constant\u2019s own comment). 13 pure-logic tests pass in sandbox. PR opened on feat/rnd-H44-long-only-direction-guard. Next: M3 must reach n>=100 at PF>=1.2 (strategy-only) before advancing to new alpha work. Dec 7\u20138 strong subwindow (PF=2.74) is encouraging but n still small.",
  "metrics_history": {
   "baseline_sharpe": 0.0,
   "current_sharpe": 0.0,
@@ -29,7 +29,7 @@
   "integrity_sentinel_positions_resolved_aug10": [
    "MSCI (id 119) \u2014 ZOMBIE RESOLVED via v0.6.2. Exited max_hold +$9.61. Root cause: universe-rotation dropped MSCI from screener; sync_from_broker skipped it; exit path never saw it; portfolio_heat read 0.0 while 12.9% deployed. v0.6.2 added _owned_tickers so positions are tracked regardless of universe membership."
   ],
-  "watchdog_status": "v0.10.0 deployed Nov 18. Watchdog OK Dec 6 15:10 UTC (light_run, 2 checks). Last tick Dec 6 15:20 UTC. Last exit Dec 4 20:56 UTC. CB NOT halted. Kelly: normal mode, fraction=0.1763, n=19 in window, entries NOT blocked. Entry rank mean 88.9 (healthy). 0 tick errors. Trading active.",
+  "watchdog_status": "v0.10.0 deployed Nov 18. Watchdog OK Dec 8 (from diagnostics). CB NOT halted. Kelly: normal mode, fraction=0.1417, n=31 in window, entries NOT blocked. Entry rank mean 88.5 (HEALTHY). 6 entries Dec 8. IC-blocked: [AAPL, ABBV, APP, AVGO, AXON, FIS, GPN, ILMN, RTX, SNOW]. Cooldown: [AMD, DDOG, MSTR, WFC]. H44 gate bug confirmed in diagnostics (BAC/MU would_trade=True bearish). Trading active.",
   "kelly_probation_note": "W41: Kelly epoch re-seed Sep 29 (owner-authorized). Sep 21 outcomes excluded from Kelly window via KELLY_EPOCH env var. Kelly is now fresh (window starts at epoch). Entries resumed Sep 29. Structural guards (PRs #35, #51\u201357) still unmerged \u2014 structural risk persists as Kelly window builds under v0.8.0+ strategy.",
   "diagnostics_sep14": "2 tickers pass both gates (INTC pred_return 0.003707, LITE 0.006675) but blocked by kelly_probation. 8 blocked (pred_return_too_small + kelly_probation). Heat: 0.0. PDT budget: 3. n_trades_today: 6/6 (persisted from Sep 11 last session). Kelly: -0.6661 probation. kelly_entries_blocked: false (flag; all would-trade=false per kelly_probation). Kelly n_trades in window: 12 (Sep 10-11 trades). probation_entries_today: 0. Market closed (Sunday). Exit mode: daily_vol_swing. SL floor: 0.01, trail floor: 0.008, TP floor: 0.015.",
   "diagnostics_sep17": "3 signals pass both gates: LITE (pred_return 0.6192%, dir_prob 80.79%), SNDK (pred_return 0.8474%, dir_prob 64.09%), PCG (pred_return 0.4591%, dir_prob 78.12%). All 3 blocked by kelly_probation. 7 blocked (pred_return_too_small or kelly_probation). Heat: 0.0. PDT budget: 3. Kelly: -0.6661 probation. n_trades_in_window: 12 (Sep 10-11). probation_entries_today: 0. Market closed. NOTE: PCG is a new ticker (utilities) not previously in SECTOR_MAP \u2014 H27 (PR #62) fixes this.",
@@ -236,6 +236,21 @@
   "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
  },
  "hypothesis_queue": [
+  {
+   "id": "H44",
+   "hypothesis": "Long-only direction guard gap in _sizing_entry_gate_open() Gate 6. Gate 6 used abs(pred_ret) > threshold AND NOT in dead_zone, which allowed bearish signals (dir_prob < 0.40) through the RL execution path. For a long-only system, dir_prob < 0.40 means the model predicts a down move — these should never enter. Confirmed via Dec 8 /diagnostics: BAC dir_prob=0.1919, ensemble_signal=-0.6162, would_trade=True; MU dir_prob=0.347, ensemble=-0.3061, would_trade=True. The threshold fallback path blocked them (ensemble < SIGNAL_ENTRY_THRESHOLD=0.40) but the RL execution path only calls _sizing_entry_gate_open() — creating a live gap.",
+   "status": "IMPLEMENTED — 2026-12-09. PR opened on feat/rnd-H44-long-only-direction-guard. 13 pure-logic tests pass in sandbox; 1 integration test skipped (structlog). Fix: pred_ret > threshold AND dir_prob >= 0.60.",
+   "freeze_classification": "FREEZE-EXEMPT — closes a risk gap, cannot increase entry set, enforces design intent stated in SIZING_DIR_PROB_DEAD_ZONE comment.",
+   "priority": "HIGH — live gap; BAC-like entries could have fired in RL path",
+   "added": "2026-12-09",
+   "added_by": "nightly desk W50 — Dec 8 /diagnostics showed would_trade=True for bearish-ensemble tickers",
+   "evidence": "snapshot/diagnostics.json Dec 8: BAC lgbm_pred_return=-0.003716 lgbm_dir_prob=0.1919 ensemble_signal=-0.6162 would_trade:true blocked_by:[]",
+   "files_changed": [
+    "src/agents/signal_loop.py",
+    "tests/unit/test_long_only_entry_gate.py",
+    "agent_state.json"
+   ]
+  },
   {
    "id": "H42",
    "status": "RESOLVED \u2014 deployed in v0.10.0 (Nov 18). Feature pipeline v3 live. All 30 features 0.000e+00. Clean model OOS IC=+0.0078 (below cost threshold). M3 clock reset to Nov 18.",
@@ -764,6 +779,16 @@
  "v092_note": "Oct 8 2026. Version bump for watchdog + IC gate fixes. No behavior change.",
  "v093_note": "Oct 8 2026. STRATEGY CHANGE (owner-directed Oct 7). Ensemble weights 0.60/0.10/0.10/0.20 \u2192 1.0/0/0/0. Transformer/TCN/Sentiment zeroed. Sentiment inference cost eliminated (guarded: weights.sentiment > 0). LightGBM only. ensemble_signal max 1.0 vs prior 0.6. Effect: entry gate reads lgbm_pred_return/lgbm_dir_prob directly (bit-identical); ranking via |ensemble_signal| changes (LGBM-only ranking for probe path). from_staging fallback fixed (was hardcoded old weights). renormalize_dropping_dead_models fixed (was rescaling from cls() at 1/0/0/0 \u2014 collapsed). HISTORICAL_ALLOCATION introduced for attribution interpretability. M3 clock RESETS to Oct 8. 405 tests pass. Direct push \u2014 governance breach.",
  "completed_iterations": [
+  {
+   "date": "2026-12-09",
+   "hypothesis_id": "H44",
+   "result": "IMPLEMENTED — PR opened (feat/rnd-H44-long-only-direction-guard). FINDING: Gate 6 of _sizing_entry_gate_open() used abs(pred_ret) > threshold AND NOT in dead_zone, which passed bearish signals (dir_prob < 0.40) through the RL execution path. Dec 8 /diagnostics confirmed: BAC dir_prob=0.1919 ensemble=-0.6162 would_trade=True (blocked_by:[]), MU dir_prob=0.347 ensemble=-0.3061 would_trade=True. Threshold fallback path blocked them (ensemble < SIGNAL_ENTRY_THRESHOLD=0.40) but RL path only calls _sizing_entry_gate_open() — live gap. FIX: changed Gate 6 to pred_ret > threshold AND dir_prob >= hi where hi=SIZING_DIR_PROB_DEAD_ZONE[1]=0.60. FREEZE-EXEMPT (closes risk gap, cannot increase entry set). 13 pure-logic tests pass in sandbox (test_long_only_entry_gate.py); 1 integration class skipped (structlog absent). M3 update Dec 7-8: 12 new trades (IDs 341-352), WR=75% (9W/3L), PF=2.745, net +$743.07. M3 total: n=39, WR=46.2% (18W/21L), PF=1.233, net +$597.43. Strategy-only PF (ex-6 IBR exits) ~0.989. IBR contamination rate down to 15.4% from 22%. Gate 6 bug is flagged FREEZE-EXEMPT by Principal Skeptic: could only reduce (not create) entries, enforces the constant’s own comment. 0 direct pushes W50.",
+   "files_changed": [
+    "src/agents/signal_loop.py",
+    "tests/unit/test_long_only_entry_gate.py",
+    "agent_state.json"
+   ]
+  },
   {
    "date": "2026-11-05",
    "hypothesis_id": "H37",
