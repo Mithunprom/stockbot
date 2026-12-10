@@ -1,6 +1,6 @@
 {
- "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 27). W50 program review Dec 7. v0.10.0 live. M3 n=27 (Nov 18\u2013Dec 4): PF=0.932 NOISE (IBR-inflated; strategy-only PF=0.593), WR=33.3% (9W/18L), net \u2212$145.66, max DD $1,690.60. Kelly ACTIVATED Dec 2\u20133, f=0.1763 normal mode \u2014 benign activation (H24/H25 unmerged but no failure). IBR exits 6/27 (22%) \u2014 M3 contamination risk; H43 cluster (PRs #135\u2013139) addresses. 0 direct pushes W50 (3rd consecutive clean governance week). 90+ open PRs. Railway worker week 27. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-12-07",
+ "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 28). v0.10.0 live. M3 n=40 (Nov 18\u2013Dec 9): PF=1.166 NOISE (IBR-inflated by SNDK +$620; strategy-only PF=0.929, WR=45% 18W/22L, net +$450). Exit attribution H47 implemented (exit_attribution.py). IBR exits 6/40 (15%) \u2014 M3 contamination; H43 cluster (PRs #135\u2013139) addresses. 3 time-dependent test failures pre-existing (PR #116/H41 addresses). 90+ open PRs. Railway worker week 28. Dec 4 bad day: net \u2212$1,034 (DDOG SL \u2212$529, NFLX SL \u2212$229).",
+ "last_iteration_date": "2026-12-10",
  "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -14,8 +14,8 @@
   "integrity_clean_streak_ended": "2026-07-28",
   "integrity_criterion_met": true,
   "integrity_criterion_met_date": "2026-07-28",
-  "integrity_sentinel_last_run": "2026-08-31T12:25:00Z",
-  "integrity_sentinel_status": "ALL GREEN Nov 16 22:25 UTC \u2014 5 checks pass: pnl_pct_consistency, fill_price_pnl_consistency, stale_open_rows, kelly_seed_sanity, db_vs_broker. Integrity criterion MET and holding.",
+  "integrity_sentinel_last_run": "2026-12-09T19:25:00Z",
+  "integrity_sentinel_status": "ALL GREEN Dec 9 19:25 UTC \u2014 5 checks pass: pnl_pct_consistency, fill_price_pnl_consistency, stale_open_rows, kelly_seed_sanity, db_vs_broker.",
   "integrity_sentinel_critical_since": null,
   "integrity_sentinel_critical_check": null,
   "integrity_sentinel_stale_rows": [],
@@ -29,7 +29,7 @@
   "integrity_sentinel_positions_resolved_aug10": [
    "MSCI (id 119) \u2014 ZOMBIE RESOLVED via v0.6.2. Exited max_hold +$9.61. Root cause: universe-rotation dropped MSCI from screener; sync_from_broker skipped it; exit path never saw it; portfolio_heat read 0.0 while 12.9% deployed. v0.6.2 added _owned_tickers so positions are tracked regardless of universe membership."
   ],
-  "watchdog_status": "v0.10.0 deployed Nov 18. Watchdog OK Dec 6 15:10 UTC (light_run, 2 checks). Last tick Dec 6 15:20 UTC. Last exit Dec 4 20:56 UTC. CB NOT halted. Kelly: normal mode, fraction=0.1763, n=19 in window, entries NOT blocked. Entry rank mean 88.9 (healthy). 0 tick errors. Trading active.",
+  "watchdog_status": "v0.10.0 live. Dec 9: CB NOT halted. Kelly normal, f=0.1195, n=32 in window, entries NOT blocked. 4 open positions: MSTR, BAC, AMD, SMCI. Market was open at snapshot.",
   "kelly_probation_note": "W41: Kelly epoch re-seed Sep 29 (owner-authorized). Sep 21 outcomes excluded from Kelly window via KELLY_EPOCH env var. Kelly is now fresh (window starts at epoch). Entries resumed Sep 29. Structural guards (PRs #35, #51\u201357) still unmerged \u2014 structural risk persists as Kelly window builds under v0.8.0+ strategy.",
   "diagnostics_sep14": "2 tickers pass both gates (INTC pred_return 0.003707, LITE 0.006675) but blocked by kelly_probation. 8 blocked (pred_return_too_small + kelly_probation). Heat: 0.0. PDT budget: 3. n_trades_today: 6/6 (persisted from Sep 11 last session). Kelly: -0.6661 probation. kelly_entries_blocked: false (flag; all would-trade=false per kelly_probation). Kelly n_trades in window: 12 (Sep 10-11 trades). probation_entries_today: 0. Market closed (Sunday). Exit mode: daily_vol_swing. SL floor: 0.01, trail floor: 0.008, TP floor: 0.015.",
   "diagnostics_sep17": "3 signals pass both gates: LITE (pred_return 0.6192%, dir_prob 80.79%), SNDK (pred_return 0.8474%, dir_prob 64.09%), PCG (pred_return 0.4591%, dir_prob 78.12%). All 3 blocked by kelly_probation. 7 blocked (pred_return_too_small or kelly_probation). Heat: 0.0. PDT budget: 3. Kelly: -0.6661 probation. n_trades_in_window: 12 (Sep 10-11). probation_entries_today: 0. Market closed. NOTE: PCG is a new ticker (utilities) not previously in SECTOR_MAP \u2014 H27 (PR #62) fixes this.",
@@ -227,13 +227,59 @@
    "note": "Oct 26-28. Oct 26 pre-v0.9.7 deploy (same inactive=full-size structural risk as Oct 16 but positive outcome). Oct 27-28 under v0.9.7 ramp. Still noise (n<30)."
   },
   "v097_note": "Oct 26 2026. Direct push \u2014 governance breach. FREEZE-EXEMPT (reduces risk, never increases). Kelly inactive=full-size fix: while inactive, daily entry cap = max(1, n//2) bounded by SIZING_MAX_TRADES_PER_DAY AND notional cap = KELLY_PROBATION_NOTIONAL (~,200). At n=8: ~.8k deployed vs ~6k previously \u2014 94% reduction. Zero-weight inference skip also bundled: Transformer/TCN no longer run at weight 0, clearing transformer_inference p95=347ms latency escalation. Hard block unchanged. 492 tests pass on Railway (confirmed in commit). THE FAILURE OBSERVED TWICE: Oct 16 (-,148) and Oct 26 (+7) \u2014 same unmanaged risk, different coin flip. Second occurrence confirmed structural.",
-  "diagnostics_oct28": "Kelly fraction 0.5001 normal mode (ACTIVE \u2014 crossed n=10 threshold ~Oct 27-28). 6/6 daily trades used today. PDT budget 0/5 (5 day trades this week \u2014 entries limited Fri). Entry rank mean 79.2 UNHEALTHY (threshold 85, n=9). 2 would-trade: EFX, GEV. SMCI blocked by ticker cooldown. AMD/ANET/CRL/SMCI/SNOW on IC block or cooldown. Exit mode: profit-target with session_close backstop."
+  "diagnostics_oct28": "Kelly fraction 0.5001 normal mode (ACTIVE \u2014 crossed n=10 threshold ~Oct 27-28). 6/6 daily trades used today. PDT budget 0/5 (5 day trades this week \u2014 entries limited Fri). Entry rank mean 79.2 UNHEALTHY (threshold 85, n=9). 2 would-trade: EFX, GEV. SMCI blocked by ticker cooldown. AMD/ANET/CRL/SMCI/SNOW on IC block or cooldown. Exit mode: profit-target with session_close backstop.",
+  "m3_v0100_snapshot_date": "2026-12-10",
+  "m3_v0100_n": 40,
+  "m3_v0100_win_rate": 0.45,
+  "m3_v0100_pf": 1.166,
+  "m3_v0100_strategy_only_pf": 0.929,
+  "m3_v0100_net_pnl": 450.0,
+  "m3_v0100_strategy_only_net_pnl": -174.0,
+  "m3_v0100_note": "M3 v0.10.0 window Nov 18\u2013Dec 9 (n=40 closed). PF=1.166 inflated by IBR (6/40=15% of exits, dominated by SNDK IBR +$619.77). Strategy-only (excl IBR): PF=0.929, net \u2212$174. Dec 4 bad day: net \u2212$1,034 (DDOG stop_loss \u2212$529, NFLX stop_loss \u2212$229). Dec 7-8 strong days: net +$743 (CHTR take_profit +$504, MSTR session_close +$311). Exit distribution: session_close 25, IBR 6, trailing_stop 3, stop_loss 3, take_profit 2. At ~11 trades/week, n=100 is mid-Jan 2027.",
+  "m3_v0100_exit_distribution": {
+   "session_close": 25,
+   "integrity_broker_reconcile": 6,
+   "trailing_stop": 3,
+   "stop_loss": 3,
+   "take_profit": 2
+  },
+  "m3_v0100_kelly": {
+   "status": "normal",
+   "fraction": 0.1195,
+   "n_in_window": 32,
+   "entries_blocked": false,
+   "note": "Activated Dec 2-3, benign. Kelly healthy as of Dec 9."
+  },
+  "test_suite_dec10": {
+   "passed": 568,
+   "failed": 3,
+   "skipped": 3,
+   "failed_tests": [
+    "test_exit_calibration.py::test_normal_wander_still_does_not_stop_the_trade",
+    "test_exit_calibration.py::test_max_hold_still_governs_an_untriggered_trade",
+    "test_kelly_entry_block.py::test_exits_still_fire_while_entries_are_blocked"
+   ],
+   "failure_root_cause": "time-dependent: _session_boundary_crossed() reads real wall clock; fails after 15:55 ET (20:55 UTC)",
+   "addressed_by": "PR #116 (H41) \u2014 clock injection in signal_loop.py",
+   "new_conftest_fix": "tests/conftest.py created \u2014 pytest_configure injects dummy env vars; fixed 11 prior failures (pydantic ValidationError)"
+  }
  },
  "live_data_status": {
-  "date": "2026-08-13",
-  "status": "OK \u2014 live-snapshot relay",
-  "note": "Railway blocks datacenter IPs. Cloud routines read the live-snapshot branch; local sessions hit Railway directly.",
-  "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
+  "last_checked": "2026-12-10",
+  "source": "GitHub live-snapshot branch (Railway direct access blocked)",
+  "circuit_breaker": "NOT halted",
+  "kelly_mode": "normal",
+  "kelly_fraction": 0.1195,
+  "open_positions": [
+   "MSTR",
+   "BAC",
+   "AMD",
+   "SMCI"
+  ],
+  "m3_n_closed": 40,
+  "m3_pf": 1.166,
+  "m3_strategy_only_pf": 0.929,
+  "m3_win_rate": 0.45
  },
  "hypothesis_queue": [
   {
@@ -747,6 +793,103 @@
    "pr_state": "DRAFT \u2014 held pending Railway backtest",
    "pm_priority": 4,
    "blocked_note": "needs_data_run on Railway (AGENT_WORKER_ENABLE=true required)"
+  },
+  {
+   "id": "H43",
+   "hypothesis": "IBR exit contamination root-cause cluster: (a) _exit_fail_cooldown blocks session-close backstop for 3 bars after a failed exit; (b) cooldown set too long (3 bars = 15 min) for intraday positions. PRs #131\u2013139 address root cause.",
+   "status": "implemented \u2014 PRs #131\u2013139 open (freeze-exempt correctness fixes). PR #138 fixes _exit_fail_cooldown bypass for session-close backstop.",
+   "test": "IBR rate in M3 drops below 5% after deploy; integrity_sentinel passes in next run.",
+   "added": "2026-12-07",
+   "pr_numbers": [
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139
+   ],
+   "pr_state": "open \u2014 awaiting owner merge",
+   "freeze_exempt": true,
+   "freeze_exempt_reason": "correctness fix, not strategy change"
+  },
+  {
+   "id": "H44",
+   "hypothesis": "Gate 6 direction guard bug: _sizing_entry_gate_open() Gate 6 passes dir_prob < 0.40 (bearish signals) for a long-only system. Fix: require dir_prob >= 0.60 for entry.",
+   "status": "implemented \u2014 PR #142 open",
+   "test": "No new longs entered with dir_prob < 0.60 after deploy; test_h44_direction_guard passes.",
+   "added": "2026-12-07",
+   "pr_number": 142,
+   "pr_branch": "feat/rnd-H44-direction-guard",
+   "pr_state": "open \u2014 awaiting owner review",
+   "freeze_exempt": true,
+   "freeze_exempt_reason": "correctness fix for long-only constraint, not new strategy logic"
+  },
+  {
+   "id": "H45",
+   "hypothesis": "IC gate contamination: entries blocked by IC gate are being logged as exits rather than filtered pre-entry, inflating IBR count.",
+   "status": "pending \u2014 subsumed into H43 cluster investigation",
+   "test": "Review exit_reason distribution after H43 deploy",
+   "added": "2026-12-07"
+  },
+  {
+   "id": "H46",
+   "hypothesis": "Expose tickers_exit_fail_cooldown in /diagnostics endpoint to make IBR root-cause observable without Railway logs.",
+   "status": "implemented \u2014 PR #141 open",
+   "test": "GET /diagnostics returns tickers_exit_fail_cooldown list; test_h46_diagnostics_exposes_cooldown passes.",
+   "added": "2026-12-07",
+   "pr_number": 141,
+   "pr_branch": "feat/rnd-H46-exit-fail-cooldown-visibility",
+   "pr_state": "open \u2014 awaiting owner review",
+   "freeze_exempt": true,
+   "freeze_exempt_reason": "observability only, no logic change"
+  },
+  {
+   "id": "H47",
+   "hypothesis": "Per-exit-type PnL attribution reveals which exit mechanism drives M3 performance. Hypothesis: session_close dominates by count but take_profit dominates by expectancy; IBR inflates overall PF by ~25% above strategy-only level.",
+   "status": "implemented \u2014 PR open 2026-12-10. src/analysis/exit_attribution.py + 14 unit tests (all pass).",
+   "test": "M3 fixture validation: session_close WR=48% PF~1.0 (noise), take_profit 2/2 wins net +$897, stop_loss 3/3 losses net \u2212$758, trailing_stop 3/3 losses net \u2212$388, IBR 6 trades net +$624 (SNDK +$620 outlier). Strategy-only PF=0.929 vs contaminated PF=1.166.",
+   "findings": {
+    "session_close": {
+     "n": 25,
+     "win_rate": 0.48,
+     "net_pnl": 75,
+     "pf": 1.057,
+     "note": "noise \u2014 not statistically distinguishable from random"
+    },
+    "take_profit": {
+     "n": 2,
+     "win_rate": 1.0,
+     "net_pnl": 897,
+     "note": "SMCI +$394, CHTR +$504 \u2014 too few to generalize"
+    },
+    "stop_loss": {
+     "n": 3,
+     "win_rate": 0.0,
+     "net_pnl": -758,
+     "note": "DDOG \u2212$529, NFLX \u2212$229 \u2014 Dec 4 bad day"
+    },
+    "trailing_stop": {
+     "n": 3,
+     "win_rate": 0.0,
+     "net_pnl": -388,
+     "note": "all fired at or near entry \u2014 entry never went positive"
+    },
+    "integrity_broker_reconcile": {
+     "n": 6,
+     "win_rate": 0.667,
+     "net_pnl": 624,
+     "note": "SNDK +$620 outlier dominates \u2014 not strategy alpha"
+    }
+   },
+   "index_quant_verdict": "INFORMATIONAL \u2014 n too small for statistical inference. Strategy-only PF=0.929 is below 1.0 (unprofitable without IBR noise). Take-profit path shows promise but n=2 is not evidence. Trailing-stop entries appear to enter on wrong side. No action on n<5 buckets.",
+   "added": "2026-12-10",
+   "implementation_date": "2026-12-10",
+   "pr_branch": "feat/rnd-H47-exit-attribution",
+   "freeze_exempt": true,
+   "freeze_exempt_reason": "analytics/research module only, no live execution path"
   }
  ],
  "v080_note": "Sep 23 2026. Two owner-directed changes. (1) Kelly probe freeze fix (freeze-exempt): KELLY_PROBE_MIN_N 300\u219230. Root cause: 300-prediction bar was 3\u00d7 what system can produce (max 99/ticker in production, median 90). Probe entry path structurally impossible \u2014 4th recurrence. Fix: new constant KELLY_PROBE_MIN_N=30. (2) Profit-target exits (EXIT_PROFIT_TARGET_MODE env-gated, default OFF): rewires exit ladder. Target=annual_vol\u00d70.05, stop=0.8\u00d7target, trail=0.9\u00d7target, session backstop retained. R:R=1.25. 348 tests pass mode OFF; 13 new tests mode ON. \u26a0\ufe0f EXIT_PROFIT_TARGET_MODE=ON confirmed in production (LITE ID 255 exited take_profit Oct 2). M3 clock resets to Sep 23.",
