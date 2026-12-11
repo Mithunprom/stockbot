@@ -220,6 +220,15 @@ SIZING_STOP_LOSS_FLOOR = 0.0025    # 0.25% minimum stop (was 1.0%, daily regime)
 SIZING_STOP_LOSS_CAP = 0.100       # 10% max stop — unchanged
 SIZING_TRAILING_STOP_FLOOR = 0.0035 # 0.35% minimum trailing (was 0.8%)
 SIZING_TRAILING_STOP_CAP = 0.100   # 10% max trailing — unchanged
+# Trail activation guard: trailing stop may not fire while unrealised PnL is
+# below this threshold. Default 0.0 (break-even) prevents the trail from
+# acting as a tight stop on "tick-up, slide back below entry" moves — a
+# pattern that produced 4/4 M3 trailing_stop losses (0% WR, Dec 2026).
+# Set > 0 (e.g. 0.003 = 0.3%) to require a minimum gain before the trail
+# can exit; stage proposed values in config/staging/.
+SIZING_TRAIL_ACTIVATION_MIN_PROFIT_PCT = float(
+    os.environ.get("SIZING_TRAIL_ACTIVATION_MIN_PROFIT_PCT", "0.0")
+)
 SIZING_TAKE_PROFIT_FLOOR = 0.0035  # 0.35% take profit floor (was 1.5%)
 # TP cap MUST stay above SIZING_STOP_LOSS_CAP or the geometry inverts at the
 # high-vol end: with both capped at 10%, a SNDK-like 12% daily-vol name gets
@@ -2814,8 +2823,15 @@ class SignalLoop:
         elif unrealized > tp:
             reason = "take_profit"
 
-        else:
-            # Trailing stop (ATR-scaled)
+        elif unrealized >= SIZING_TRAIL_ACTIVATION_MIN_PROFIT_PCT:
+            # Trailing stop (ATR-scaled).
+            # The activation guard (SIZING_TRAIL_ACTIVATION_MIN_PROFIT_PCT)
+            # prevents the trail from firing while the position is below the
+            # required unrealised gain.  Default 0.0 means the trail cannot
+            # fire while the position is in a loss — the fixed stop_loss is
+            # the only exit on a straight adverse move.  The peak tracker
+            # continues to ratchet up regardless, so the trail engages
+            # immediately once the activation threshold is crossed.
             peak = self._peak_prices.get(ticker, price)
             if entry_dir > 0:
                 drop = (peak - price) / peak if peak > 0 else 0.0

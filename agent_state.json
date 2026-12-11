@@ -1,6 +1,6 @@
 {
- "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 27). W50 program review Dec 7. v0.10.0 live. M3 n=27 (Nov 18\u2013Dec 4): PF=0.932 NOISE (IBR-inflated; strategy-only PF=0.593), WR=33.3% (9W/18L), net \u2212$145.66, max DD $1,690.60. Kelly ACTIVATED Dec 2\u20133, f=0.1763 normal mode \u2014 benign activation (H24/H25 unmerged but no failure). IBR exits 6/27 (22%) \u2014 M3 contamination risk; H43 cluster (PRs #135\u2013139) addresses. 0 direct pushes W50 (3rd consecutive clean governance week). 90+ open PRs. Railway worker week 27. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-12-07",
+ "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 27). W51 nightly run Dec 11. v0.10.0 live. M3 n=50 (Nov 18\u2013Dec 10): PF=0.870 NOISE (IBR-inflated; strategy-only PF=0.696 excl 7 IBR exits), WR=46.0% (23W/27L), net \u2212$527.21. ALL 4 M3 trailing_stop exits were losses (0% WR, \u2212$607.05 total) \u2014 trail-at-loss bug confirmed. H48 implemented: activation guard suppresses trail while unrealised < threshold (default 0.0 = break-even). PR open. Exit mix: stop_loss 20, session_close 17, IBR 7, trailing_stop 4, take_profit 2. Dec 10 single-day \u2212$1,191.55 (BAC/TER/UNH/SNDK). Kelly normal mode f=0.1763. 0 direct pushes W50-W51 (3rd+ consecutive clean governance week). Railway worker week 27 outstanding.",
+ "last_iteration_date": "2026-12-11",
  "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -236,6 +236,19 @@
   "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
  },
  "hypothesis_queue": [
+  {
+   "id": "H48",
+   "hypothesis": "Trailing-stop profit-activation guard: prevent the trailing stop from firing while unrealised PnL is below a configurable minimum threshold (SIZING_TRAIL_ACTIVATION_MIN_PROFIT_PCT, default 0.0 = break-even). Root cause confirmed in M3 data: ALL 4 trailing_stop exits were losses (0% WR, −$607.05). Mechanism: price ticks above entry setting peak, then slides back below entry. With ts(3σ) > sl(2σ), the trail can fire before stop_loss on 'tick-up, slide-back' moves. Guard: trail only fires when unrealised >= threshold; peak continues ratcheting regardless (so trail engages immediately once threshold is crossed).",
+   "status": "implemented — PR open (Dec 11). src/agents/signal_loop.py: else → elif unrealized >= SIZING_TRAIL_ACTIVATION_MIN_PROFIT_PCT. 7 unit tests pass (test_trail_activation_guard.py). conftest.py env-var stub also included (aligns with PR #143).",
+   "added": "2026-12-11",
+   "added_by": "nightly desk W51 — M3 n=50 trailing_stop analysis: 4/4 exits losses (0% WR), confirmed trail-at-loss mechanism",
+   "evidence": "M3 n=50 (Nov 18–Dec 10): trailing_stop exits: UNH −$220 (Nov 20), MRNA −$71 (Nov 25), unknown (Dec 1), UNH −$220 (Dec 10, second occurrence). 4/4 losses. Strategy-only (excl IBR, n=43): PF=0.696, expectancy=−$26.81/trade. Removing 4 trail losses from gross_loss reduces contamination.",
+   "expected_impact": "Reduces trail-at-loss rate. With default 0.0 guard, trail cannot fire while position is below break-even — stop_loss remains the only exit on straight adverse moves. Positive tail maintained (trail can still fire once in profit). Net effect on PF depends on whether the 4 M3 trail losses would have become stop-losses (at 2σ vs 3σ threshold) or held to recovery. Backtest required (needs_data_run=true).",
+   "needs_data_run": true,
+   "freeze_classification": "STRATEGY CHANGE — changes exit conditions. Must not merge during M3 freeze without owner classification. However, guard default=0.0 means existing stop_loss already fires first on pure adverse moves; this is narrowing the trail's fire window rather than introducing a new exit type. Owner review required.",
+   "pr_state": "OPEN",
+   "priority": "HIGH — 4/4 M3 trailing_stop exits were losses; guard directly addresses confirmed root cause"
+  },
   {
    "id": "H42",
    "status": "RESOLVED \u2014 deployed in v0.10.0 (Nov 18). Feature pipeline v3 live. All 30 features 0.000e+00. Clean model OOS IC=+0.0078 (below cost threshold). M3 clock reset to Nov 18.",
