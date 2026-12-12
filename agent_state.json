@@ -1,14 +1,25 @@
 {
- "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 27). W50 program review Dec 7. v0.10.0 live. M3 n=27 (Nov 18\u2013Dec 4): PF=0.932 NOISE (IBR-inflated; strategy-only PF=0.593), WR=33.3% (9W/18L), net \u2212$145.66, max DD $1,690.60. Kelly ACTIVATED Dec 2\u20133, f=0.1763 normal mode \u2014 benign activation (H24/H25 unmerged but no failure). IBR exits 6/27 (22%) \u2014 M3 contamination risk; H43 cluster (PRs #135\u2013139) addresses. 0 direct pushes W50 (3rd consecutive clean governance week). 90+ open PRs. Railway worker week 27. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-12-07",
- "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
+ "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 28). W51 program review Dec 12. v0.10.0 live. M3 n=50 (Nov 18\u2013Dec 11): PF=0.870 DECLINING (strategy-only PF=0.696), WR=46.0% (23W/27L), net \u2212$527, live Pearson IC=\u22120.1125 (n=50, SE=0.141 \u2014 within noise; consistent with OOS IC=+0.0078 below cost). Kelly PROBATION Dec 11 (f=\u22120.0806, above hard-block \u22120.25). CB HALT LIFTED (halted Nov 2, lifted by Dec 11). IBR exits 7/50 (14%) \u2014 contamination risk; H43 (PRs #135\u2013139) addresses. Dec 10 catastrophic: \u2212$1300 net (TER \u22125.33% stop, BAC stop, UNH trailing, SNDK session_close). H44 SHIPPED (diagnostics direction gate fix \u2014 PR pending). 0 direct pushes W51 (4th consecutive clean governance week). 90+ open PRs. Railway worker week 28. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
+ "last_iteration_date": "2026-12-12",
+ "active_hypothesis": "H44 \u2014 SHIPPED Dec 12. Diagnostics would_trade direction gate fix. /diagnostics endpoint showed NVDA (pred_ret=\u22120.0045) as passes_both_gates=true because _sizing_entry_gate_open uses abs(pred_ret). Actual entry path at signal_loop.py:3222 blocks direction < 0. Without this fix, would_trade=true when Kelly cleared \u2014 misleading the operator. Fix: extracted build_signal_gate_analysis() to src/agents/signal_gate_analysis.py with is_long_direction=pred_ret>0 guard; 8 unit tests PASS. Diagnostic field passes_direction_gate added; blocked_by now includes long_only_direction_blocked for bearish signals. FREEZE-EXEMPT (diagnostics only, zero trade execution impact). COMPANION CONTEXT: live M3 IC=\u22120.1125 (Pearson, n=50, SE=0.141) \u2014 consistent with OOS IC=+0.0078 below cost. Kelly in probation (f=\u22120.0806). CB halt lifted Dec 11. Strategy-only PF=0.696 (n=43 excl IBR). Active question: does any alpha exist in this universe/horizon/feature set? Railway worker still required for systematic backtest.",
  "metrics_history": {
   "baseline_sharpe": 0.0,
   "current_sharpe": 0.0,
   "target_sharpe": 3.0,
   "live_ic_baseline": 0.05,
   "lgbm_oos_ic": 0.166,
-  "snapshot_date": "2026-08-17",
+  "m3_live_pearson_ic": -0.1125,
+  "m3_live_spearman_ic": -0.1127,
+  "m3_live_ic_n": 50,
+  "m3_live_ic_se": 0.141,
+  "m3_live_ic_note": "IC within 1 SE of zero (n=50). Consistent with OOS IC=+0.0078 below cost threshold. Strategy-only IC (excl IBR, n=43): −0.0642. Top-decile (n=5) WR=0.60 — weak positive ranking. Computed Dec 12 from live-snapshot trades Nov 18–Dec 11.",
+  "m3_pf": 0.870,
+  "m3_strategy_pf": 0.696,
+  "m3_win_rate": 0.46,
+  "m3_n_trades": 50,
+  "m3_net_pnl": -527.24,
+  "m3_snapshot_date": "2026-12-12",
+  "snapshot_date": "2026-12-12",
   "integrity_clean_streak": 5,
   "integrity_clean_streak_started": "2026-07-24",
   "integrity_clean_streak_ended": "2026-07-28",
@@ -29,7 +40,7 @@
   "integrity_sentinel_positions_resolved_aug10": [
    "MSCI (id 119) \u2014 ZOMBIE RESOLVED via v0.6.2. Exited max_hold +$9.61. Root cause: universe-rotation dropped MSCI from screener; sync_from_broker skipped it; exit path never saw it; portfolio_heat read 0.0 while 12.9% deployed. v0.6.2 added _owned_tickers so positions are tracked regardless of universe membership."
   ],
-  "watchdog_status": "v0.10.0 deployed Nov 18. Watchdog OK Dec 6 15:10 UTC (light_run, 2 checks). Last tick Dec 6 15:20 UTC. Last exit Dec 4 20:56 UTC. CB NOT halted. Kelly: normal mode, fraction=0.1763, n=19 in window, entries NOT blocked. Entry rank mean 88.9 (healthy). 0 tick errors. Trading active.",
+  "watchdog_status": "v0.10.0 live. Watchdog OK Dec 11 22:10 UTC (light_run). Last tick Dec 11 22:56 UTC. Last exit Dec 10 20:56 UTC. CB NOT halted (halt lifted since Nov 2). Kelly: PROBATION mode, fraction=−0.0806 (above hard-block −0.25), n=36 in window, entries NOT hard-blocked. Entry rank mean 89.4 (healthy). 12 tickers IC-blocked; 7 probe-eligible (BAC, COHR, CVX, GLW, TSLA, TWLO, XOM). signals_passing=1 (NVDA — blocked by kelly_probation; would also be blocked by direction guard per H44 fix). 0 tick errors. Trading active but limited by probation.",
   "kelly_probation_note": "W41: Kelly epoch re-seed Sep 29 (owner-authorized). Sep 21 outcomes excluded from Kelly window via KELLY_EPOCH env var. Kelly is now fresh (window starts at epoch). Entries resumed Sep 29. Structural guards (PRs #35, #51\u201357) still unmerged \u2014 structural risk persists as Kelly window builds under v0.8.0+ strategy.",
   "diagnostics_sep14": "2 tickers pass both gates (INTC pred_return 0.003707, LITE 0.006675) but blocked by kelly_probation. 8 blocked (pred_return_too_small + kelly_probation). Heat: 0.0. PDT budget: 3. n_trades_today: 6/6 (persisted from Sep 11 last session). Kelly: -0.6661 probation. kelly_entries_blocked: false (flag; all would-trade=false per kelly_probation). Kelly n_trades in window: 12 (Sep 10-11 trades). probation_entries_today: 0. Market closed (Sunday). Exit mode: daily_vol_swing. SL floor: 0.01, trail floor: 0.008, TP floor: 0.015.",
   "diagnostics_sep17": "3 signals pass both gates: LITE (pred_return 0.6192%, dir_prob 80.79%), SNDK (pred_return 0.8474%, dir_prob 64.09%), PCG (pred_return 0.4591%, dir_prob 78.12%). All 3 blocked by kelly_probation. 7 blocked (pred_return_too_small or kelly_probation). Heat: 0.0. PDT budget: 3. Kelly: -0.6661 probation. n_trades_in_window: 12 (Sep 10-11). probation_entries_today: 0. Market closed. NOTE: PCG is a new ticker (utilities) not previously in SECTOR_MAP \u2014 H27 (PR #62) fixes this.",
@@ -236,6 +247,17 @@
   "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
  },
  "hypothesis_queue": [
+  {
+   "id": "H44",
+   "status": "SHIPPED — Dec 12 2026. PR opened feat/rnd-h44-diagnostics-direction-gate. 8/8 unit tests green. No regressions.",
+   "priority": "SHIPPED",
+   "hypothesis": "Diagnostics would_trade field includes a false positive for bearish signals. /diagnostics endpoint _pipeline_diagnostics used abs(pred_ret) matching _sizing_entry_gate_open but omitted the Phase 5 long-only direction guard applied at signal_loop.py:3222. NVDA on Dec 11 (pred_ret=−0.0045, dir_prob=0.196) showed passes_both_gates=true; would have shown would_trade=true if Kelly probation cleared. Actual entry would still be blocked by direction < 0 check. Misleads operator into thinking Kelly is the ONLY barrier.",
+   "fix": "Extracted build_signal_gate_analysis() to src/agents/signal_gate_analysis.py. Adds is_long_direction=pred_ret>0 guard. would_trade requires passes_both AND is_long_direction AND not cooldown AND not probation. blocked_by now surfaces long_only_direction_blocked. New field passes_direction_gate exposed in diagnostics JSON.",
+   "scope": "FREEZE-EXEMPT — diagnostics endpoint only. Zero change to trade execution logic.",
+   "evidence": "8 unit tests in tests/unit/test_diagnostics_direction_gate.py — all PASS",
+   "proposed_by": "nightly desk W51 2026-12-12",
+   "pr": "#145"
+  },
   {
    "id": "H42",
    "status": "RESOLVED \u2014 deployed in v0.10.0 (Nov 18). Feature pipeline v3 live. All 30 features 0.000e+00. Clean model OOS IC=+0.0078 (below cost threshold). M3 clock reset to Nov 18.",
