@@ -256,7 +256,7 @@
    "scope": "FREEZE-EXEMPT — diagnostics endpoint only. Zero change to trade execution logic.",
    "evidence": "8 unit tests in tests/unit/test_diagnostics_direction_gate.py — all PASS",
    "proposed_by": "nightly desk W51 2026-12-12",
-   "pr": "pending"
+   "pr": "#145"
   },
   {
    "id": "H42",
