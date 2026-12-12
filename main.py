@@ -1232,37 +1232,17 @@ async def diagnostics() -> JSONResponse:
         probe_eligible = set(summary.get("tickers_probe_eligible", []))
         probe_budget_left = summary.get("probation_entries_today", 0) < 1
 
-        gate_analysis: list[dict[str, Any]] = []
-        for sig in raw_signals[:10]:
-            pred_ret = float(sig.lgbm_pred_return)
-            dir_prob = float(sig.lgbm_dir_prob)
-            lo, hi = SIZING_DIR_PROB_DEAD_ZONE
-            passes_pred = abs(pred_ret) > cost_thr
-            passes_dir = not (lo < dir_prob < hi)
-            passes_both = passes_pred and passes_dir
-            cooldown_active = sig.ticker in loop._ticker_cooldown
-            probation_block = probation_active and not (
-                probe_budget_left and sig.ticker in probe_eligible
-            )
-
-            gate_analysis.append({
-                "ticker": sig.ticker,
-                "ensemble_signal": round(float(sig.ensemble_signal), 4),
-                "lgbm_pred_return": round(pred_ret, 6),
-                "lgbm_dir_prob": round(dir_prob, 4),
-                "passes_pred_return_gate": passes_pred,
-                "passes_dir_prob_gate": passes_dir,
-                "passes_both_gates": passes_both,
-                "would_trade": passes_both and not cooldown_active and not probation_block,
-                "blocked_by": (
-                    []
-                    + (["pred_return_too_small"] if not passes_pred else [])
-                    + (["dir_prob_in_dead_zone"] if not passes_dir else [])
-                    + (["ticker_cooldown"] if cooldown_active else [])
-                    + (["kelly_probation"] if probation_block else [])
-                    + (["managed_heat_too_high"] if summary.get("managed_heat", 0) >= 0.80 else [])
-                ),
-            })
+        from src.agents.signal_gate_analysis import build_signal_gate_analysis
+        gate_analysis = build_signal_gate_analysis(
+            raw_signals=raw_signals,
+            cost_thr=cost_thr,
+            dir_prob_dead_zone=SIZING_DIR_PROB_DEAD_ZONE,
+            ticker_cooldown=set(loop._ticker_cooldown),
+            probation_active=probation_active,
+            probe_eligible=probe_eligible,
+            probe_budget_left=probe_budget_left,
+            managed_heat=summary.get("managed_heat", 0.0),
+        )
 
         # Count how many signals pass vs fail
         n_pass = sum(1 for g in gate_analysis if g["passes_both_gates"])
