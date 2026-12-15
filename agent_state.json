@@ -1,6 +1,6 @@
 {
- "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 28). W51 program review Dec 14. v0.10.0 live. M3 n=50 (Nov 18\u2013Dec 10): PF=0.869 NOISE (IBR-inflated; strategy-only PF=0.696), WR=46.0% (23W/27L), net \u2212$527, max DD $2,181 (Nov 30 peak +$1,545 \u2192 Dec 10 trough \u2212$636). W51 week (Dec 7\u201310) n=23: net \u2212$382, WR=61%, PF=0.80. Dec 10 bad day net \u2212$1,192. IBR 7/50=14% (down from 22%); SNDK id 325 +$620 is 99% of IBR net. 5 new PRs W51 (H44/H46/H47/H48). 0 direct pushes W51 (4th consecutive clean governance week). 95+ open PRs. Railway worker week 28. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-12-14",
+ "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 29). W52 nightly Dec 15. Kelly HARD BLOCKED (fraction=-0.2755, below -0.25 threshold) \u2014 no new entries until ~Dec 20 when Dec 10 losses roll off 10d window. v0.10.0 live. M3 n=50 (Nov 18\u2013Dec 10): PF=0.869 NOISE (IBR-inflated; strategy-only PF=0.696), WR=46.0% (23W/27L), net \u2212$527, max DD $2,181. H49 implemented (entry burst guard, PR opened Dec 15). 96+ open PRs. 0 direct pushes W52 (5th consecutive clean governance week in progress). EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
+ "last_iteration_date": "2026-12-15",
  "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -236,6 +236,18 @@
   "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
  },
  "hypothesis_queue": [
+  {
+   "id": "H49",
+   "hypothesis": "Entry burst guard: SIZING_MIN_MINS_BETWEEN_ENTRIES env var enforces a minimum wall-clock gap between consecutive entry fills within a session. Premise: Oct 16 (-$1,192, 6 entries in ~2 min at 13:40-13:42) and Dec 10 (-$1,192) both featured burst entry clusters where multiple entries fired in rapid succession before any loss signal could inform subsequent entry decisions. With SIZING_MIN_MINS_BETWEEN_ENTRIES=15, only 1 entry can fire per 15-minute window, spreading the 6 daily slots across the full entry window (09:40-15:30 ET = 350 mins / 15 = ~23 slots available) and ensuring any early-session stop-loss is reflected before the next entry fires. Default value is 0 (guard disabled) to maintain current behaviour; operator opts in via env var.",
+   "status": "implemented — PR #<TBD> open (Dec 15, freeze-exempt candidate)",
+   "added": "2026-12-15",
+   "added_by": "nightly desk W52 — Kelly hard-blocked (fraction=-0.2755) from Dec 10 burst bad day; Oct 16 same pattern both -$1,192",
+   "pr_branch": "feat/rnd-H49-entry-burst-guard",
+   "priority": "HIGH — freeze-exempt candidate: guard is disabled by default (opt-in via env var), so it cannot change current trade execution until operator sets SIZING_MIN_MINS_BETWEEN_ENTRIES > 0. No strategy change to live config.",
+   "pm_flag": "FREEZE CLASSIFICATION: disabled by default, so deploying the code makes no live change. Owner must set SIZING_MIN_MINS_BETWEEN_ENTRIES in Railway env to activate. Recommend 15 minutes as starting point. Needs backtest to quantify expected trade-count impact before activating.",
+   "needs_data_run": false,
+   "index_risk_quant_note": "9 unit tests pass. Gate logic is deterministic (wall-clock elapsed vs constant threshold). No leakage possible. Entry count impact requires Railway backtest to quantify before activating; code ships disabled."
+  },
   {
    "id": "H42",
    "status": "RESOLVED \u2014 deployed in v0.10.0 (Nov 18). Feature pipeline v3 live. All 30 features 0.000e+00. Clean model OOS IC=+0.0078 (below cost threshold). M3 clock reset to Nov 18.",
@@ -764,6 +776,16 @@
  "v092_note": "Oct 8 2026. Version bump for watchdog + IC gate fixes. No behavior change.",
  "v093_note": "Oct 8 2026. STRATEGY CHANGE (owner-directed Oct 7). Ensemble weights 0.60/0.10/0.10/0.20 \u2192 1.0/0/0/0. Transformer/TCN/Sentiment zeroed. Sentiment inference cost eliminated (guarded: weights.sentiment > 0). LightGBM only. ensemble_signal max 1.0 vs prior 0.6. Effect: entry gate reads lgbm_pred_return/lgbm_dir_prob directly (bit-identical); ranking via |ensemble_signal| changes (LGBM-only ranking for probe path). from_staging fallback fixed (was hardcoded old weights). renormalize_dropping_dead_models fixed (was rescaling from cls() at 1/0/0/0 \u2014 collapsed). HISTORICAL_ALLOCATION introduced for attribution interpretability. M3 clock RESETS to Oct 8. 405 tests pass. Direct push \u2014 governance breach.",
  "completed_iterations": [
+  {
+   "date": "2026-12-15",
+   "hypothesis_id": "H49",
+   "result": "IMPLEMENTED — PR opened (feat/rnd-H49-entry-burst-guard). FINDINGS: (1) Kelly HARD BLOCKED at fraction=-0.2755 (below -0.25 threshold). No entries since Dec 10. Dec 10 bad day net -$1,192 drove Kelly into deep probation; natural recovery ~Dec 20 when Dec 10 outcomes roll off 10d window. (2) H49 adds SIZING_MIN_MINS_BETWEEN_ENTRIES env var (default 0 = disabled) to signal_loop.py Gate 1b. When set to e.g. 15, ensures consecutive entries within a session are spaced >= 15 minutes apart. Guard is opt-in and ships disabled (no live change on deploy). (3) State: _last_entry_time_et (Optional[datetime]) initialised None, updated on confirmed fill, reset at session boundary in _maybe_reset_daily_value(). Added to /diagnostics: last_entry_time_et, min_mins_between_entries. (4) 9 unit tests pass. Full suite: 538 pass, 28 pre-existing failures (no regressions). (5) Index/Risk Quant sign-off: gate is disabled by default, deterministic, no leakage. Railway backtest needed to quantify trade-count impact before activating. (6) Current bot status: integrity ALL GREEN, watchdog OK, 0 open positions, market closed. Active question: does any alpha exist in this universe/horizon/feature set? Kelly hard block clears ~Dec 20.",
+   "files_changed": [
+    "src/agents/signal_loop.py",
+    "tests/unit/test_h49_min_entry_spacing.py",
+    "agent_state.json"
+   ]
+  },
   {
    "date": "2026-11-05",
    "hypothesis_id": "H37",

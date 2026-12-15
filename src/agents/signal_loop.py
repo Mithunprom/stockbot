@@ -87,6 +87,13 @@ SIZING_REVERSAL_BARS = 45
 SIZING_MAX_TRADES_PER_DAY = 6       # swing cadence: supports 6 position slots
 SIZING_TICKER_COOLDOWN_BARS = 60    # 1-hour cooldown after any exit
 MAX_ENTRIES_PER_TICK = 2            # prevents same-tick multi-entry blowups (2026-05-22)
+# H49: minimum minutes between consecutive entries in a session.
+# 0 (default) disables the guard. Set e.g. SIZING_MIN_MINS_BETWEEN_ENTRIES=15
+# to prevent burst entry patterns where all 6 daily slots fire in <15 minutes.
+# Evidence: Oct 16 and Dec 10 bad days both featured burst entry clusters.
+SIZING_MIN_MINS_BETWEEN_ENTRIES: int = int(
+    os.environ.get("SIZING_MIN_MINS_BETWEEN_ENTRIES", "0")
+)
 
 # Health bar for where a filled entry sits in the model's own cross-sectional
 # ranking. The v0.6.x window averaged ~46 (indistinguishable from random) because
@@ -938,6 +945,9 @@ class SignalLoop:
         self._sizing_n_trades_today: int = 0
         self._ticker_cooldown: dict[str, int] = {}  # ticker → bars remaining
         self._exit_fail_cooldown: dict[str, int] = {}  # ticker → bars before exit retry
+        # H49: wall-clock time of the most recent entry fill this session (ET).
+        # None when no entry has fired yet today.
+        self._last_entry_time_et: datetime | None = None
 
         # Per-ticker ATR cache (refreshed each tick from feature_matrix)
         self._ticker_atr: dict[str, float] = {}
@@ -1478,6 +1488,10 @@ class SignalLoop:
             "drawdown_pct": round(pm.drawdown * 100, 3),
             "n_open_positions": len(pm._positions),
             "n_trades_today": self._sizing_n_trades_today,
+            "last_entry_time_et": (
+                self._last_entry_time_et.isoformat() if self._last_entry_time_et else None
+            ),
+            "min_mins_between_entries": SIZING_MIN_MINS_BETWEEN_ENTRIES,
             "consecutive_losses": self._consecutive_losses,
             "halted": self._cb.is_halted,
             "halt_reason": self._cb.halt_reason,
@@ -2530,6 +2544,25 @@ class SignalLoop:
             logger.debug("sizing_daily_cap_hit", n=self._sizing_n_trades_today)
             return False
 
+        # Gate 1b: H49 — minimum inter-entry spacing.
+        # Prevents burst entry patterns (all 6 daily slots firing in <N minutes).
+        # Disabled when SIZING_MIN_MINS_BETWEEN_ENTRIES == 0 (the default).
+        if SIZING_MIN_MINS_BETWEEN_ENTRIES > 0 and self._last_entry_time_et is not None:
+            try:
+                from zoneinfo import ZoneInfo
+            except ImportError:
+                from backports.zoneinfo import ZoneInfo  # type: ignore[no-redef]
+            now_et = datetime.now(ZoneInfo("America/New_York"))
+            elapsed_mins = (now_et - self._last_entry_time_et).total_seconds() / 60.0
+            if elapsed_mins < SIZING_MIN_MINS_BETWEEN_ENTRIES:
+                logger.debug(
+                    "entry_blocked_min_spacing",
+                    ticker=ticker,
+                    elapsed_mins=round(elapsed_mins, 1),
+                    required_mins=SIZING_MIN_MINS_BETWEEN_ENTRIES,
+                )
+                return False
+
         # Gate 2: Per-ticker cooldown
         cooldown_remaining = self._ticker_cooldown.get(ticker, 0)
         if cooldown_remaining > 0:
@@ -3463,6 +3496,7 @@ class SignalLoop:
                     self._bars_held[ticker] = 0
                     self._reversal_counts[ticker] = 0
                     self._sizing_n_trades_today += 1
+                    self._last_entry_time_et = datetime.now(ZoneInfo("America/New_York"))
                     if self._kelly_mode() == "probation":
                         self._probation_entries_today += 1
                 await self._write_trade_entry(
@@ -3850,6 +3884,7 @@ class SignalLoop:
             self._daily_start_value = self._pm.portfolio_value
             self._sizing_n_trades_today = 0
             self._probation_entries_today = 0
+            self._last_entry_time_et = None  # H49: reset per-session spacing guard
             self._ticker_cooldown.clear()
             self._pdt_deferred_logged.clear()
             self._prune_kelly_window()
