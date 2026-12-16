@@ -1212,6 +1212,23 @@ async def diagnostics() -> JSONResponse:
         "ab_test_active": _ab_runner is not None,
     }
 
+    # H50 — Entry drought detection: last entry timestamp (freeze-exempt diagnostic)
+    # Captured by closure in _pipeline_diagnostics below.
+    _last_entry_at: datetime | None = None
+    try:
+        from sqlalchemy import select as _diag_sel
+        from src.data.db import Trade as _DiagTrade
+        _diag_sf = get_session_factory()
+        async with _diag_sf() as _diag_sess:
+            _diag_row = await _diag_sess.execute(
+                _diag_sel(_DiagTrade.entry_time)
+                .order_by(_DiagTrade.entry_time.desc())
+                .limit(1)
+            )
+            _last_entry_at = _diag_row.scalar_one_or_none()
+    except Exception:
+        pass
+
     def _pipeline_diagnostics(loop: Any, label: str) -> dict[str, Any]:
         if loop is None:
             return {"active": False}
@@ -1330,6 +1347,32 @@ async def diagnostics() -> JSONResponse:
             "signal_gate_analysis": gate_analysis,
             "signals_passing": n_pass,
             "signals_blocked": n_fail,
+            # H50 — Entry drought visibility (freeze-exempt diagnostic).
+            # days_since_last_entry answers "how long has the bot been silent?"
+            # probe_barrier explains WHY the Kelly-probation probe isn't firing.
+            "last_entry_at": _last_entry_at.isoformat() if _last_entry_at else None,
+            "days_since_last_entry": (
+                round(
+                    (datetime.now(timezone.utc) - (
+                        _last_entry_at.replace(tzinfo=timezone.utc)
+                        if _last_entry_at and not _last_entry_at.tzinfo
+                        else _last_entry_at
+                    )).total_seconds() / 86400,
+                    1,
+                )
+                if _last_entry_at else None
+            ),
+            # probe_barrier: None when not in probation; otherwise the first
+            # condition that prevents a probe from firing today.
+            "probe_barrier": (
+                None if not probation_active else
+                "no_probe_budget" if not probe_budget_left else
+                "no_probe_eligible_tickers" if not probe_eligible else
+                "probe_eligible_no_qualifying_signal" if not any(
+                    g["ticker"] in probe_eligible and g["passes_both_gates"]
+                    for g in gate_analysis
+                ) else "ready_to_probe"
+            ),
         }
 
     primary_label = getattr(_signal_loop, "_pipeline_id", "pipeline_a")
