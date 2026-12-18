@@ -1,6 +1,6 @@
 {
  "current_phase": "CODE RED — Validation Recovery (integrity MET; data_run BLOCKED week 28). W51 program review Dec 14. W51 nightly Dec 17: H49 implemented (PR#149), 6 new tests all passing, needs_data_run. v0.10.0 live. M3 n=50 (Nov 18–Dec 10): PF=0.869 NOISE (IBR-inflated; strategy-only PF=0.696), WR=46.0% (23W/27L), net −$527, max DD $2,181 (Nov 30 peak +$1,545 → Dec 10 trough −$636). W51 week (Dec 7–10) n=23: net −$382, WR=61%, PF=0.80. Dec 10 bad day net −$1,192. IBR 7/50=14% (down from 22%); SNDK id 325 +$620 is 99% of IBR net. 5 new PRs W51 (H44/H46/H47/H48). 0 direct pushes W51 (4th consecutive clean governance week). 95+ open PRs. Railway worker week 28. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
- "last_iteration_date": "2026-12-17",
+ "last_iteration_date": "2026-12-18",
  "active_hypothesis": "H42 — RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2→3. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23× break-even) confirms the edge is below cost — not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -227,7 +227,23 @@
    "note": "Oct 26-28. Oct 26 pre-v0.9.7 deploy (same inactive=full-size structural risk as Oct 16 but positive outcome). Oct 27-28 under v0.9.7 ramp. Still noise (n<30)."
   },
   "v097_note": "Oct 26 2026. Direct push — governance breach. FREEZE-EXEMPT (reduces risk, never increases). Kelly inactive=full-size fix: while inactive, daily entry cap = max(1, n//2) bounded by SIZING_MAX_TRADES_PER_DAY AND notional cap = KELLY_PROBATION_NOTIONAL (~,200). At n=8: ~.8k deployed vs ~6k previously — 94% reduction. Zero-weight inference skip also bundled: Transformer/TCN no longer run at weight 0, clearing transformer_inference p95=347ms latency escalation. Hard block unchanged. 492 tests pass on Railway (confirmed in commit). THE FAILURE OBSERVED TWICE: Oct 16 (-,148) and Oct 26 (+7) — same unmanaged risk, different coin flip. Second occurrence confirmed structural.",
-  "diagnostics_oct28": "Kelly fraction 0.5001 normal mode (ACTIVE — crossed n=10 threshold ~Oct 27-28). 6/6 daily trades used today. PDT budget 0/5 (5 day trades this week — entries limited Fri). Entry rank mean 79.2 UNHEALTHY (threshold 85, n=9). 2 would-trade: EFX, GEV. SMCI blocked by ticker cooldown. AMD/ANET/CRL/SMCI/SNOW on IC block or cooldown. Exit mode: profit-target with session_close backstop."
+  "diagnostics_oct28": "Kelly fraction 0.5001 normal mode (ACTIVE — crossed n=10 threshold ~Oct 27-28). 6/6 daily trades used today. PDT budget 0/5 (5 day trades this week — entries limited Fri). Entry rank mean 79.2 UNHEALTHY (threshold 85, n=9). 2 would-trade: EFX, GEV. SMCI blocked by ticker cooldown. AMD/ANET/CRL/SMCI/SNOW on IC block or cooldown. Exit mode: profit-target with session_close backstop.",
+  "m3_dec18_snapshot": {
+   "window": "Nov 18–Dec 17 (v0.10.0)",
+   "n": 51,
+   "win_rate": 0.451,
+   "pf": 0.869,
+   "strategy_only_pf": 0.696,
+   "strategy_only_n": 44,
+   "net_pnl": -529.06,
+   "expectancy": -10.37,
+   "median_hold_min": 363,
+   "max_dd_usd": 2074,
+   "trailing_30_pf": 0.517,
+   "trailing_30_net": -1415.74,
+   "source": "live-snapshot trades.json (last 100 trades); Railway 403 from sandbox",
+   "note": "n<100 NOISE. Only 1 new trade since Dec 10 (COIN id 364, probe, -$1.82 session_close, Dec 17). Kelly probation f=-0.0667 n=18. CB not halted. Integrity ALL GREEN Dec 17 21:25 UTC. Watchdog OK. Entry rank 89.5 healthy (n=51)."
+  }
  },
  "live_data_status": {
   "date": "2026-08-13",
@@ -781,6 +797,14 @@
  "v092_note": "Oct 8 2026. Version bump for watchdog + IC gate fixes. No behavior change.",
  "v093_note": "Oct 8 2026. STRATEGY CHANGE (owner-directed Oct 7). Ensemble weights 0.60/0.10/0.10/0.20 → 1.0/0/0/0. Transformer/TCN/Sentiment zeroed. Sentiment inference cost eliminated (guarded: weights.sentiment > 0). LightGBM only. ensemble_signal max 1.0 vs prior 0.6. Effect: entry gate reads lgbm_pred_return/lgbm_dir_prob directly (bit-identical); ranking via |ensemble_signal| changes (LGBM-only ranking for probe path). from_staging fallback fixed (was hardcoded old weights). renormalize_dropping_dead_models fixed (was rescaling from cls() at 1/0/0/0 — collapsed). HISTORICAL_ALLOCATION introduced for attribution interpretability. M3 clock RESETS to Oct 8. 405 tests pass. Direct push — governance breach.",
  "completed_iterations": [
+  {
+   "date": "2026-12-18",
+   "hypothesis_id": "NIGHTLY_LOG_DEC18",
+   "result": "NIGHTLY REVIEW — no new code shipped (CODE RED: new alpha queued; H49/PR #149 awaits needs_data_run; M3 freeze intact). M3 n=51 (Nov 18–Dec 17): PF=0.869 NOISE (strategy-only n=44 PF=0.696), WR=45.1%, net -$529, expectancy -$10.37/trade, median hold 363m, max DD $2,074; T30 PF=0.517 (<0.8, CODE RED criterion remains active). 1 new trade since Dec 10 (COIN probe -$1.82). 5 probe-eligible: COHR/COIN/CRM/GLW/RDDT; 13 IC-blocked. Integrity ALL GREEN; CB not halted. Index/Risk Quant: no result claimable — n far below 100, IBR-contaminated. Sandbox pytest cannot collect (35 collection errors: missing deps, pre-existing, no code changed). Railway worker still the single bottleneck.",
+   "files_changed": [
+    "agent_state.json"
+   ]
+  },
   {
    "date": "2026-11-05",
    "hypothesis_id": "H37",
