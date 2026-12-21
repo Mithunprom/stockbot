@@ -1,7 +1,7 @@
 # StockBot Program Roadmap
 
 Maintained by the TPM persona (Program Office weekly review + nightly desk).
-Last updated: 2026-12-14 W51 program review (n=50 M3 trades Nov 18–Dec 10, PF=0.869 NOISE IBR-inflated; strategy-only PF=0.696; WR=46.0% (23W/27L); net −$527; max DD $2,181 Nov 30→Dec 10; W51 week n=23 net −$382 WR=61%; IBR 7/50=14% (down from 22%); SNDK id 325 +$620 is 99% of IBR net; Dec 10 bad day net −$1,192; 5 new PRs opened W51 (H44/H46/H47/H48); 0 direct pushes W51 — 4th consecutive clean governance week; 95+ open PRs; Railway worker week 28; EMAIL_ALERTS_ENABLED unconfirmed).
+Last updated: 2026-12-21 W52 program review (M3 n=52 Nov 18–Dec 18, PF=0.871 NOISE IBR-inflated; strategy-only PF=0.697 n=45; WR=46.2%; net −$522; expectancy −$10.05; max DD $2,074; ENTRY DROUGHT — 2 entries Dec 11–18; freeze intact, 0 src merges; 0 direct pushes — 5th clean week; Railway worker week 29; H48 REJECTED).
 
 ## 🔴 CODE RED — declared 2026-07-20 by owner (CFO)
 
@@ -47,18 +47,20 @@ failure case study, NOT strategy evidence.
 
 | ID | Milestone | Gate | Status |
 |----|-----------|------|--------|
-| M1 | Outage-free operations | 2 weeks w/o critical watchdog event | 🟡 IN PROGRESS — ~73 days (Jul 10–Sep 21); watchdog OK; no outages or halts |
+| M1 | Outage-free operations | 2 weeks w/o critical watchdog event | 🟡 IN PROGRESS — ~73 days (Jul 10–Sep 21); watchdog+sentinel OK Dec 20; watchdog OK; no outages or halts |
 | M2 | Measured edge (v0.6.0) | PF ≥ 1.2 at n ≥ 100 on v0.6.0 | 🏁 **RETIRED** — n=110, PF=0.857; was measuring broken feature serving pipeline. v0.7.0 deployed Sep 21. |
-| M3 | Measured edge (v0.10.0+) | PF ≥ 1.2 at n ≥ 100 | 🔴 **IN PROGRESS** — n=50 (Nov 18–Dec 10). PF=0.869 NOISE (⚠️ inflated by 7 IBR exits netting +$625; SNDK id 325 alone +$620; strategy-only PF=0.696). WR=46.0% (23W/27L). Net −$527. Max DD $2,181 (Nov 30 peak +$1,545 → Dec 10 trough −$636). Exit dist: session_close=33, IBR=7, trailing_stop=4, stop_loss=4, take_profit=2. At ~16 trades/week, n=100 ETA late Dec 2026 – early Jan 2027. |
-| M4 | H1/H5/H3/H2/H4 validation (data runs) | Walk-forward backtest standard | 🔴 BLOCKED — Railway worker not enabled. 15+ hypotheses total blocked. Week **28**. |
+| M3 | Measured edge (v0.10.0+) | PF ≥ 1.2 at n ≥ 100 | 🔴 **IN PROGRESS, STALLED** — n=52 (Nov 18–Dec 18). PF=0.871 NOISE (IBR-inflated; strategy-only PF=0.697, n=45). WR=46.2% (24W/28L). Net −$522. Expectancy −$10.05/trade. Max DD $2,074 (cum peak +$1,545 Nov 30 → trough ≈ −$529 Dec 10). Only 2 trades since Dec 10 (entry drought; Kelly f=−0.2786 inactive). At the recent rate n=100 ETA is Feb–Mar 2027, not Jan. |
+| M4 | H1/H5/H3/H2/H4 validation (data runs) | Walk-forward backtest standard | 🔴 BLOCKED — Railway worker not enabled. 15+ hypotheses total blocked. Week **29**. |
 | M5 | Paper-trading gate | Sharpe ≥ 1.5, DD ≤ 8%, 3 months | ⚪ NOT STARTED — depends on M3 |
 | M6 | Client/commercial track | M5 + registration/partner decision | ⚪ NOT STARTED |
 
 ## Current Single Bottleneck (TPM)
 
-**#1 DURABLE: Railway worker service** (`python agent_worker.py`, env `AGENT_WORKER_ENABLE=true` + Alpaca paper keys). Blocks M4 and CODE RED exit. Outstanding **28 consecutive weeks** (since W29, Jul 15). ~10 minutes in Railway dashboard. This is the single gate that unlocks everything else.
+**#1 DURABLE: Railway worker service (week 29 as of W52)** (`python agent_worker.py`, env `AGENT_WORKER_ENABLE=true` + Alpaca paper keys). Blocks M4 and CODE RED exit. Outstanding **29 consecutive weeks** (since W29, Jul 15). ~10 minutes in Railway dashboard. This is the single gate that unlocks everything else.
 
-**#2 IBR exit contamination.** 7/50 M3 exits (14%) are `integrity_broker_reconcile`. Rate improved from 22% but contamination persists. SNDK id 325 (+$620 IBR, Dec 1) accounts for 99% of IBR net +$625 — single outlier drives all headline PF inflation (0.869 all-exits vs 0.696 strategy-only). H43 cluster (PRs #131–139, 9 PRs) unmerged week 2. Per manifesto D, PF must be reported with this caveat.
+**W52 NEW #2 — ENTRY DROUGHT (M3 accrual stalled).** Dec 11–18: 2 closed trades (COIN ids 364, 365; +$5 net) vs ~16/week before. Snapshot Dec 20: Kelly mode inactive, fraction −0.2786 (hard-block −0.25 flag NOT tripped), 10 tickers IC-blocked, 5 probe-eligible, n_trades_today=1. Dec 10 (−$1,192) is inside the 10d Kelly lookback; expected to roll off ~Dec 20–21. M3 cannot mature while accrual is ~1–2/week. PR #148 (H50 drought diagnostics, freeze-exempt) is the instrument — merge.
+
+**#3 IBR exit contamination.** 7/50 M3 exits (14%) are `integrity_broker_reconcile`. Rate improved from 22% but contamination persists. SNDK id 325 (+$620 IBR, Dec 1) accounts for 99% of IBR net +$625 — single outlier drives all headline PF inflation (0.869 all-exits vs 0.696 strategy-only). H43 cluster (PRs #131–139, 9 PRs) unmerged week 2. Per manifesto D, PF must be reported with this caveat.
 
 **#3 SCIENTIFIC: Near-zero model in production.** v0.10.0 pinned lgbm_v3_clean.pkl (OOS IC=+0.0078 vs 2bps cost → edge/cost 0.23×). Kelly normal mode (f=0.1763) is the only safety net. Strategy-only PF=0.593 is consistent with below-break-even model expectation. No new alpha work is productive until Kelly confirms or blocks this model at n=100.
 
@@ -71,6 +73,7 @@ failure case study, NOT strategy evidence.
 ## Freeze Status (TPM-enforced)
 
 - **M3 clock RESET to Nov 18** (v0.10.0 strategy change: feature pipeline v2→v3 + new model pinned). No strategy merges until n=100 closed trades on v0.10.0+ or a walk-forward-validated backtest justifies an exception. Prior M3 window (Oct 8–Oct 30, n=40) is retired — was measuring a model trained on leaky features.
+- **W52 freeze audit: INTACT.** No src/config/tests changes merged W52; only chore(rnd-log) PRs #150–152 and program PR #146. 0 direct pushes (5th clean week). Open freeze-pending PRs: #142 (H44), #144 (H48 — REJECTED, close), #147 (H49 burst guard), #149 (H49 IC floor) — all HOLD until n=100.
 - **H36 (PR #104) — FREEZE CLASSIFICATION PENDING (W45 NEW).** retention 7→14d + WARMUP_BARS 1950→3500. TPM classifies as correctness fix (analogous to v0.7.0 WARMUP_BARS 300→1950 — fixing a serving defect, not changing the strategy). If owner agrees: FREEZE-EXEMPT, M3 clock holds. If classified as strategy change: M3 clock resets to H36 deploy date. Owner confirmation required before merge.
 - **W41 v0.8.4 retrain freeze classification:** M3 clock was Sep 23 either way; v0.9.3 supersedes this classification question — M3 is now Oct 8.
 - **W42: v0.9.1 (Oct 6)** — correctness fix (exit zombie threshold + Kelly carry filter). FREEZE-EXEMPT. Does not reset M3 clock.
@@ -102,6 +105,7 @@ failure case study, NOT strategy evidence.
 
 | Risk | Severity | Mitigation |
 |------|----------|-----------|
+| **ENTRY DROUGHT — M3 accrual stalled (W52 NEW)** | **HIGH** | 2 trades Dec 11–18. Kelly f=−0.2786 inactive. n=100 ETA slips to Feb–Mar 2027. Diagnostic PR #148 unmerged. Do NOT 'fix' by loosening gates during freeze without owner decision. |
 | **IBR exit contamination (M3)** | **CRITICAL** | 7/50 M3 exits (14%, improved from 22%). IBR net +$625 inflates headline PF 0.696→0.869. SNDK id 325 (+$620) is 99% of IBR net — single outlier. Strategy-only PF=0.696. H43 cluster (PRs #131–139, 9 PRs) unmerged week 2. Principal Skeptic sign-off required before trusting headline PF. |
 | **Kelly activation without H24/H25 structural guards** | **HIGH** | Kelly active f=0.1763 for 2 weeks; PRs #51–57 unmerged **28 weeks**. Aug 31/Oct 16 failure mode live. No catastrophic event yet. Merge before next transition. |
 | **Model OOS IC=+0.0078 vs 2bps round-trip cost — expected to lose** | **CRITICAL — W48** | Clean retrain on v3 features confirmed: IC×sigma = 0.46bps expected return vs 2.0bps cost. Edge/cost = 0.23×. Kelly normal mode (f=0.1763) is the only safety net. Strategy-only PF=0.593 consistent with below-break-even expectation. n=27 live (all NOISE). |
@@ -178,3 +182,4 @@ failure case study, NOT strategy evidence.
 - 2026-07-10: PR-only governance; risk controls never weakened (manifesto)
 - 2026-07-11: H5 must be signal-conditional (unconditional 3-day holds = −493bps, June backtest)
 - 2026-07-13: Owner approved H5+H3 deploy ahead of data runs (paper = lab)
+- 2026-12-21: W52 program review — M3 n=52 (Nov 18–Dec 18): PF=0.871 NOISE (strategy-only 0.697), WR=46.2%, net −$522, expectancy −$10.05, max DD $2,074. Entry drought: 2 trades since Dec 10. Freeze intact, 0 direct pushes. H48 (PR #144) REJECTED by PM — single-day motivated strategy change. Railway worker week 29. Report: reports/program/2026-W52.md.
