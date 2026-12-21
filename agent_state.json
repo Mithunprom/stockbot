@@ -1,5 +1,5 @@
 {
- "current_phase": "CODE RED — Validation Recovery (integrity MET; data_run BLOCKED week 28). W51 program review Dec 14. W51 nightly Dec 17: H49 implemented (PR#149), 6 new tests all passing, needs_data_run. v0.10.0 live. M3 n=50 (Nov 18–Dec 10): PF=0.869 NOISE (IBR-inflated; strategy-only PF=0.696), WR=46.0% (23W/27L), net −$527, max DD $2,181 (Nov 30 peak +$1,545 → Dec 10 trough −$636). W51 week (Dec 7–10) n=23: net −$382, WR=61%, PF=0.80. Dec 10 bad day net −$1,192. IBR 7/50=14% (down from 22%); SNDK id 325 +$620 is 99% of IBR net. 5 new PRs W51 (H44/H46/H47/H48). 0 direct pushes W51 (4th consecutive clean governance week). 95+ open PRs. Railway worker week 28. EMAIL_ALERTS_ENABLED=false UNCONFIRMED.",
+ "current_phase": "CODE RED — Validation Recovery (integrity MET; data_run BLOCKED week 29). W52 program review Dec 21. M3 n=52 (Nov 18–Dec 18): PF=0.871 NOISE (IBR-inflated; strategy-only PF=0.697 n=45), WR=46.2% (24W/28L), net −$522, expectancy −$10.05/trade, max DD $2,074. ENTRY DROUGHT: only 2 entries Dec 11–18 (vs ~16/wk) — Kelly inactive f=−0.2786, hard block −0.25 not tripped. n=100 ETA slips to Feb–Mar 2027. 0 src merges W52; freeze intact. Railway worker week 29.",
  "last_iteration_date": "2026-12-19",
  "active_hypothesis": "H42 — RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2→3. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23× break-even) confirms the edge is below cost — not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
@@ -1187,5 +1187,45 @@
    "hypothesis_at_data_run": "❌ BLOCKED — Railway worker not yet enabled (15 consecutive weeks outstanding since Jul 15). Owner must set AGENT_WORKER_ENABLE=true + Alpaca paper keys. ~10 min action. Blocks CODE RED exit + all H0–H12+ validations."
   }
  },
- "v094_note": "W48 nightly 2026-11-17: H42 sandbox tests 10/10 PASS. Live snapshot: Integrity ALL GREEN (Nov 16 22:25 UTC), CB halted (max_drawdown day 15 Nov 2), 0 trades since Oct 30 (18 calendar days), v0.9.9 light_run. H42 PR #119 fix verified in sandbox: all 7 anchor features NRMSE < 0.01. Status=needs_data_run; Railway worker week 25 outstanding. Owner critical actions: (1) lift CB halt + call /admin/resume-trading, (2) fix SMTP credential, (3) enable Railway worker AGENT_WORKER_ENABLE=true."
+ "v094_note": "W48 nightly 2026-11-17: H42 sandbox tests 10/10 PASS. Live snapshot: Integrity ALL GREEN (Nov 16 22:25 UTC), CB halted (max_drawdown day 15 Nov 2), 0 trades since Oct 30 (18 calendar days), v0.9.9 light_run. H42 PR #119 fix verified in sandbox: all 7 anchor features NRMSE < 0.01. Status=needs_data_run; Railway worker week 25 outstanding. Owner critical actions: (1) lift CB halt + call /admin/resume-trading, (2) fix SMTP credential, (3) enable Railway worker AGENT_WORKER_ENABLE=true.",
+ "program_review_w52": {
+  "date": "2026-12-21",
+  "m3_window": "2026-11-18..2026-12-18",
+  "stats": {
+   "n": 52,
+   "pf": 0.871,
+   "pf_strategy_only": 0.697,
+   "wr_pct": 46.2,
+   "net_usd": -522,
+   "expectancy_usd": -10.05,
+   "max_dd_usd": 2074,
+   "ibr_exits": 7
+  },
+  "freeze": "INTACT — no src/config merges since W51 (only chore/rnd-log docs PRs #150-152). 0 direct pushes.",
+  "bottleneck": "Railway worker (week 29) — blocks all data_run validation. New secondary: entry drought (n accrual stalled) starving M3.",
+  "stuck_gt_5d": [
+   "H43 cluster PRs #131-139 (implemented, unmerged 16-18d)",
+   "H44 PR #142/#145 (12d, freeze classification pending)",
+   "H48 PR #144 (10d)",
+   "H46 PR #141 (13d)",
+   "H47 PR #143 (11d)",
+   "H24/H25 PRs #51-57 (29 wks)"
+  ],
+  "rejected": [
+   {
+    "id": "H48",
+    "pr": "#144",
+    "reason": "REJECTED (PM): trailing-stop tweak motivated by a single bad day (Dec 10, n=6) on n<100; strategy change under freeze; motion without progress. Recommend closing PR #144."
+   }
+  ],
+  "queue_rank_by_EV": [
+   "1. Railway worker enable (owner action) — unlocks every data_run",
+   "2. H43 cluster merge (IBR fix, freeze-exempt) — cleans M3 signal",
+   "3. H24/H25 Kelly guards (freeze-exempt) — Kelly is now negative/inactive; structural risk live",
+   "4. H50 PR #148 entry-drought diagnostics (freeze-exempt) — explains stalled n accrual",
+   "5. H46/H47/H44-diagnostics PRs #141/#143/#145 (freeze-exempt, low risk)",
+   "6. H49 per-ticker IC floor (PR #149, needs_data_run; strategy change — hold until n=100 or backtest)",
+   "7. H44 PR #142 direction gate — classify first"
+  ]
+ }
 }
