@@ -1,6 +1,6 @@
 {
  "current_phase": "CODE RED — Validation Recovery (integrity MET; data_run BLOCKED week 29). W52 program review Dec 21. M3 n=52 (Nov 18–Dec 18): PF=0.871 NOISE (IBR-inflated; strategy-only PF=0.697 n=45), WR=46.2% (24W/28L), net −$522, expectancy −$10.05/trade, max DD $2,074. ENTRY DROUGHT: only 2 entries Dec 11–18 (vs ~16/wk) — Kelly inactive f=−0.2786, hard block −0.25 not tripped. n=100 ETA slips to Feb–Mar 2027. 0 src merges W52; freeze intact. Railway worker week 29.",
- "last_iteration_date": "2026-12-22",
+ "last_iteration_date": "2026-12-23",
  "active_hypothesis": "H42 — RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2→3. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23× break-even) confirms the edge is below cost — not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -797,6 +797,14 @@
  "v092_note": "Oct 8 2026. Version bump for watchdog + IC gate fixes. No behavior change.",
  "v093_note": "Oct 8 2026. STRATEGY CHANGE (owner-directed Oct 7). Ensemble weights 0.60/0.10/0.10/0.20 → 1.0/0/0/0. Transformer/TCN/Sentiment zeroed. Sentiment inference cost eliminated (guarded: weights.sentiment > 0). LightGBM only. ensemble_signal max 1.0 vs prior 0.6. Effect: entry gate reads lgbm_pred_return/lgbm_dir_prob directly (bit-identical); ranking via |ensemble_signal| changes (LGBM-only ranking for probe path). from_staging fallback fixed (was hardcoded old weights). renormalize_dropping_dead_models fixed (was rescaling from cls() at 1/0/0/0 — collapsed). HISTORICAL_ALLOCATION introduced for attribution interpretability. M3 clock RESETS to Oct 8. 405 tests pass. Direct push — governance breach.",
  "completed_iterations": [
+  {
+   "date": "2026-12-23",
+   "hypothesis_id": "NIGHTLY_LOG_DEC23",
+   "result": "NIGHTLY REVIEW — no new code shipped (CODE RED: new alpha queued; H49/PR #149 still needs_data_run; M3 freeze intact). Railway host returned HTTP 403 from sandbox proxy; data read from live-snapshot branch (snapshot ts 2026-12-23 00:05 UTC, last 100 closed trades). M3 recomputed (entries >= Nov 18, closed n=55, window Nov 18–Dec 22, v0.10.0): WR=47.3%, PF=0.874 NOISE (n<100), expectancy -$9.42/trade, net -$518, max DD $2,074 (trade-sequence), median hold 362m, trailing-30 PF=0.728 (<0.8, CODE RED PF trigger still met; T30 net -$595, WR 56.7%). Strategy-only (ex integrity_broker_reconcile) n=48 PF=0.703 net -$1,144. Snapshot-100: WR=48.0%, PF=0.570, net -$4,103. Sharpe not computable from a 100-trade snapshot. New trades since Dec 22 log: IDs 367 BAC (-$64.48 session_close) and 368 NFLX (+$4.70 session_close). Entry drought persists (~1-2 entries/day; Kelly inactive f=0.0, kelly_n_trades=5, ramp cap 2). Entry rank 89.6 healthy. Health OK, Watchdog OK, Integrity Sentinel ALL GREEN (Dec 22 23:25 UTC), CB not halted, 0 open positions reconciled. Index/Risk Quant: no performance claim distinguishable from noise at n=55; no leakage-free validation available. Single bottleneck: Railway research worker (week 29) blocks H49 and all validation.",
+   "files_changed": [
+    "agent_state.json"
+   ]
+  },
   {
    "date": "2026-12-22",
    "hypothesis_id": "NIGHTLY_LOG_DEC22",
