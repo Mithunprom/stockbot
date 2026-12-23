@@ -547,6 +547,22 @@ TICKER_IC_WINDOW_DAYS = 30
 # still protects against the noisy one-week IC sign flips.
 TICKER_IC_MIN_ENTRY = 0.0          # live IC must exceed this to enter (n≥MIN_N)
 
+# H49: Opt-in minimum positive IC floor gate for ALL entries.
+# When set above 0, restricts entries to tickers where the 30d live IC is at
+# least this value.  Default 0.0 = disabled (no extra filter beyond the existing
+# block gate).  Set SIGNAL_MIN_TICKER_IC=0.05 to restrict to probe-eligible
+# quality; lower values such as 0.01 include more names while still filtering
+# near-zero-IC tickers.
+#
+# Motivation: aggregate model OOS IC = 0.0078 (below cost threshold), but the
+# per-ticker distribution is heterogeneous — 5 tickers have IC ≥ 0.05 while 9+
+# have confirmed negative IC.  The probation probe already applies this gate in
+# negative-Kelly periods; this env var extends it universally so the owner can
+# test universe restriction without changing any other parameter.
+SIGNAL_MIN_TICKER_IC: float = float(
+    os.environ.get("SIGNAL_MIN_TICKER_IC", "0")
+)
+
 # The Kelly-probation probe uses a WIDER window than the 7-day IC-block gate.
 # A 7-day per-ticker window tops out at ~250 filled predictions/ticker, but the
 # probe requires TICKER_IC_MIN_N (300) — an unreachable bar that deadlocked the
@@ -1537,10 +1553,21 @@ class SignalLoop:
             ],
             # Names the Kelly-probation probe may fire on (30d IC window). When
             # Kelly is in probation and this is empty, ALL entries are blocked.
+            # Also used by H49 Gate 4b (SIGNAL_MIN_TICKER_IC) in all Kelly modes.
             "tickers_probe_eligible": [
                 t for t, (ic, n) in self._ticker_ic_probe.items()
                 if n >= KELLY_PROBE_MIN_N and ic >= KELLY_PROBATION_MIN_TICKER_IC
             ],
+            # H49: SIGNAL_MIN_TICKER_IC gate status.  0.0 = disabled.
+            "signal_min_ticker_ic": SIGNAL_MIN_TICKER_IC,
+            # Number of tickers that would pass Gate 4b at current setting.
+            "tickers_above_ic_floor": (
+                sum(
+                    1 for _, (ic, n) in self._ticker_ic_probe.items()
+                    if n >= KELLY_PROBE_MIN_N and ic >= SIGNAL_MIN_TICKER_IC
+                )
+                if SIGNAL_MIN_TICKER_IC > 0.0 else None
+            ),
             "tickers_on_cooldown": list(self._ticker_cooldown.keys()),
             "sector_notionals": self._compute_sector_notionals(),
             "data_fresh": self._data_fresh,
@@ -2043,24 +2070,21 @@ class SignalLoop:
                 t: (float(v.get("ic", 0.0)), int(v.get("n", 0)))
                 for t, v in (by_ticker or {}).items()
             }
-            # Wider 30d window for the Kelly-probation probe. No `since` filter:
-            # the probe must survive redeploys (a reset count re-deadlocks the
-            # governor). Skipped when Kelly is healthy to save a query.
-            self._ticker_ic_probe = {}
-            if self._kelly_mode() == "probation":
-                if KELLY_PROBE_IC_WINDOW_DAYS == TICKER_IC_WINDOW_DAYS:
-                    # Same window, same (absent) `since` → identical query.
-                    # Reuse rather than pay a second round-trip; the two gates
-                    # differ only in their thresholds, not their sample.
-                    self._ticker_ic_probe = dict(self._ticker_ic)
-                else:
-                    probe_by_ticker = await self._ic_tracker._compute_per_ticker_ic(
-                        window_days=KELLY_PROBE_IC_WINDOW_DAYS,
-                    )
-                    self._ticker_ic_probe = {
-                        t: (float(v.get("ic", 0.0)), int(v.get("n", 0)))
-                        for t, v in (probe_by_ticker or {}).items()
-                    }
+            # 30d probe IC window — always populate so SIGNAL_MIN_TICKER_IC
+            # (H49) works in all Kelly modes, not only during probation.
+            # Both window constants are equal (30d), so this is a dict copy —
+            # no extra DB round-trip.  When the windows diverge in the future,
+            # the else branch remains correct.
+            if KELLY_PROBE_IC_WINDOW_DAYS == TICKER_IC_WINDOW_DAYS:
+                self._ticker_ic_probe = dict(self._ticker_ic)
+            else:
+                probe_by_ticker = await self._ic_tracker._compute_per_ticker_ic(
+                    window_days=KELLY_PROBE_IC_WINDOW_DAYS,
+                )
+                self._ticker_ic_probe = {
+                    t: (float(v.get("ic", 0.0)), int(v.get("n", 0)))
+                    for t, v in (probe_by_ticker or {}).items()
+                }
             blocked = [
                 t for t, (ic, n) in self._ticker_ic.items()
                 if n >= TICKER_IC_MIN_N and ic < TICKER_IC_BLOCK_THRESHOLD
@@ -2603,6 +2627,24 @@ class SignalLoop:
             ic, n = self._ticker_ic.get(ticker, (0.0, 0))
             logger.debug("sizing_ticker_ic_block", ticker=ticker, ic=round(ic, 3), n=n)
             return False
+
+        # Gate 4b: H49 — opt-in minimum positive IC floor (SIGNAL_MIN_TICKER_IC).
+        # Restricts entries to tickers where the 30d IC is demonstrably positive.
+        # Disabled by default (SIGNAL_MIN_TICKER_IC=0).  Fail-closed: if the
+        # probe cache is empty (IC tracker not running) and a floor is set, the
+        # gate blocks until the cache populates — this prevents unmonitored entries
+        # on names the system has no IC evidence for.
+        if SIGNAL_MIN_TICKER_IC > 0.0:
+            ic, n = self._ticker_ic_probe.get(ticker, (0.0, 0))
+            if n < KELLY_PROBE_MIN_N or ic < SIGNAL_MIN_TICKER_IC:
+                logger.debug(
+                    "sizing_ic_floor_blocked",
+                    ticker=ticker,
+                    ic=round(ic, 3),
+                    n=n,
+                    floor=SIGNAL_MIN_TICKER_IC,
+                )
+                return False
 
         # Gate 5: Portfolio shape — position count, heat ceiling, sector cap
         if len(self._pm._positions) >= MAX_OPEN_POSITIONS:
