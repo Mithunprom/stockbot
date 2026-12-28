@@ -1,6 +1,6 @@
 {
  "current_phase": "CODE RED — Validation Recovery (integrity MET; data_run BLOCKED week 29). W52 program review Dec 21. M3 n=52 (Nov 18–Dec 18): PF=0.871 NOISE (IBR-inflated; strategy-only PF=0.697 n=45), WR=46.2% (24W/28L), net −$522, expectancy −$10.05/trade, max DD $2,074. ENTRY DROUGHT: only 2 entries Dec 11–18 (vs ~16/wk) — Kelly inactive f=−0.2786, hard block −0.25 not tripped. n=100 ETA slips to Feb–Mar 2027. 0 src merges W52; freeze intact. Railway worker week 29.",
- "last_iteration_date": "2026-12-26",
+ "last_iteration_date": "2026-12-28",
  "active_hypothesis": "H42 — RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2→3. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23× break-even) confirms the edge is below cost — not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -252,6 +252,15 @@
   "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
  },
  "hypothesis_queue": [
+  {
+   "id": "H51",
+   "title": "Half-day session_close gap — SESSION_FLAT_ET 15:55 ET never reached on early-close days (Dec 24, Nov 27)",
+   "status": "proposed",
+   "proposed_date": "2026-12-28",
+   "freeze_class": "freeze-exempt (exit correctness) — owner/nightly desk to confirm",
+   "evidence": "ids 371/372/373 (Dec 24, entered 09:40-09:48 ET) open at Dec 27 snapshot; ids 320/321 (Nov 27 half-day) exited Nov 30 14:41 UTC. Proposed by Program Office; not implemented.",
+   "priority": "high"
+  },
   {
    "id": "H49",
    "title": "Per-Ticker IC Floor Gate (SIGNAL_MIN_TICKER_IC)",
@@ -1266,6 +1275,46 @@
    "5. H46/H47/H44-diagnostics PRs #141/#143/#145 (freeze-exempt, low risk)",
    "6. H49 per-ticker IC floor (PR #149, needs_data_run; strategy change — hold until n=100 or backtest)",
    "7. H44 PR #142 direction gate — classify first"
+  ]
+ },
+ "program_review_w53": {
+  "date": "2026-12-28",
+  "iso_week": "2026-W53",
+  "m3_window": "2026-11-18..2026-12-27 (snapshot Dec 27 12:46 UTC; last 100 trades)",
+  "data_source": "live-snapshot relay (Railway host 403 from cloud sandbox). Snapshot holds only last 100 trades; M3 window fully covered.",
+  "stats": {
+   "n": 57,
+   "pf": 0.927,
+   "pf_strategy_only": 0.76,
+   "n_strategy_only": 50,
+   "wr_pct": 49.1,
+   "net_usd": -300,
+   "expectancy_usd": -5.27,
+   "max_dd_usd": 2074,
+   "ibr_exits": 7,
+   "open_positions": 3
+  },
+  "freeze": "INTACT — git diff 5f9c4c9..HEAD touches agent_state.json only. 0 src/config/tests/workflow changes, 0 direct pushes (6th clean week).",
+  "bottleneck": "Railway worker (week 30) — blocks all data_run validation. #2 entry drought ENDED (8 entries Dec 21-24) but accrual is still ~5 closed/wk.",
+  "new_finding": "Half-day session_close gap: Dec 24 (1pm ET close) entries WFC/SMCI/PFE never hit SESSION_FLAT_ET=15:55 ET; still open across Dec 25 holiday + weekend (~$15.9k notional, mostly PFE+WFC). Same signature Nov 27 (NFLX/HPE carried to Nov 30). Exit-correctness bug candidate, freeze-exempt -> H51.",
+  "stuck_gt_5d": [
+   "H43 cluster PRs #131-139 (23d)",
+   "H46 PR #141 (20d)",
+   "H44 PR #142/#145 (19d)",
+   "H47 PR #143 (18d)",
+   "H50 PR #148 (12d)",
+   "H49 PRs #147/#149 (11-13d)",
+   "H24/H25 PRs #51-57 (30 wks)"
+  ],
+  "rejected": [],
+  "queue_rank_by_EV": [
+   "1. Railway worker enable (owner action) — unlocks every data_run",
+   "2. H51 half-day session_close gap (NEW, freeze-exempt exit-correctness; 3 positions carried over holiday weekend)",
+   "3. H43 cluster merge (IBR fix, freeze-exempt) — cleans M3 signal",
+   "4. H24/H25 Kelly guards (freeze-exempt) — Kelly inactive now; guards still owed before next transition",
+   "5. H50 PR #148 entry-drought diagnostics (freeze-exempt) — drought ended but cause never diagnosed",
+   "6. H46/H47/H44-diagnostics PRs #141/#143/#145 (freeze-exempt, low risk)",
+   "7. H49 PRs #147/#149 + H44 PR #142 — strategy changes, HOLD until n=100"
   ]
  }
 }
