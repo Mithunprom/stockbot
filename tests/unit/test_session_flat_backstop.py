@@ -175,3 +175,40 @@ def test_a_real_stop_loss_still_logs_as_stop_loss():
 
     body = inspect.getsource(sl.SignalLoop._check_sizing_exit)
     assert body.index('reason = "stop_loss"') < body.index("must_flatten")
+
+
+class TestEarlyCloseH51:
+    """H51: early-close days (13:00 ET) must flatten at 12:55, not 15:55."""
+
+    @pytest.mark.parametrize(
+        "d,expected",
+        [
+            (date(2026, 11, 27), True),   # day after Thanksgiving
+            (date(2026, 12, 24), True),   # Thu
+            (date(2025, 12, 24), True),   # Wed
+            (date(2027, 12, 24), False),  # Fri — market closed (Xmas observed)
+            (date(2026, 11, 20), False),  # Friday, not post-Thanksgiving
+            (date(2026, 12, 23), False),
+            (date(2025, 7, 3), True),     # Thu, July 4 Fri
+            (date(2026, 7, 3), False),    # Fri — holiday observed
+            (date(2027, 12, 25), False),  # weekend
+        ],
+    )
+    def test_is_early_close_day(self, d, expected):
+        assert sl.is_early_close_day(d) is expected
+
+    def test_flat_time_values(self):
+        assert sl.session_flat_time(date(2026, 12, 24)) == (12, 55)
+        assert sl.session_flat_time(date(2026, 12, 23)) == (15, 55)
+
+    def test_early_close_flattens_at_1255(self):
+        with _at(2026, 12, 24, 12, 56):
+            assert _loop(date(2026, 12, 24))._session_boundary_crossed("SWKS") is True
+
+    def test_early_close_not_before_1255(self):
+        with _at(2026, 12, 24, 12, 50):
+            assert _loop(date(2026, 12, 24))._session_boundary_crossed("SWKS") is False
+
+    def test_normal_day_unchanged_at_1256(self):
+        with _at(2026, 12, 23, 12, 56):
+            assert _loop(date(2026, 12, 23))._session_boundary_crossed("SWKS") is False

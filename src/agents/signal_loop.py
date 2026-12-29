@@ -118,6 +118,43 @@ ENTRY_WINDOW_ET = ((9, 40), (15, 30))
 # a clock. See `_session_boundary_crossed`.
 SESSION_FLAT_ET = (15, 55)
 
+# H51: NYSE early-close sessions end at 13:00 ET, so the 15:55 wall-clock
+# flatten never fires — Dec 24 positions (ids 371-373) carried to Dec 28 and
+# Nov 27 positions (ids 320/321) to Nov 30. Flatten 5 minutes before the early
+# close, mirroring the 5-minute margin of the regular session.
+EARLY_CLOSE_FLAT_ET = (12, 55)
+
+
+def is_early_close_day(d: date) -> bool:
+    """True if NYSE closes at 13:00 ET on ``d`` (rule-based, no data feed).
+
+    Covers the three recurring early closes: the day after Thanksgiving, July 3
+    (only when it is Mon-Thu, i.e. July 4 falls Tue-Fri) and Dec 24 (only when
+    it is Mon-Thu). When those dates land on a weekend/Friday the exchange is
+    either fully closed or open normally, so no early close applies.
+
+    Args:
+        d: Calendar date in US/Eastern.
+
+    Returns:
+        True when ``d`` is a scheduled early-close session.
+    """
+    if d.weekday() >= 5:
+        return False
+    if d.month == 12 and d.day == 24 and d.weekday() <= 3:
+        return True
+    if d.month == 7 and d.day == 3 and d.weekday() <= 3:
+        return True
+    if d.month == 11 and d.weekday() == 4:
+        # Thanksgiving = 4th Thursday; the day after is d. 4th Thu is day 22-28.
+        return 23 <= d.day <= 29
+    return False
+
+
+def session_flat_time(d: date) -> tuple[int, int]:
+    """Wall-clock (hour, minute) ET at which positions must be flat on ``d``."""
+    return EARLY_CLOSE_FLAT_ET if is_early_close_day(d) else SESSION_FLAT_ET
+
 # H3: Earnings-calendar blackout — no new entries within N calendar days before
 # OR after a ticker's earnings date. Gap risk on 1-day holds from surprise
 # earnings moves is uncompensated: entry is blocked, existing positions may exit
@@ -2954,7 +2991,8 @@ class SignalLoop:
 
         Two conditions, both time-based so no bar counter can defeat them:
 
-        1. It is at or past SESSION_FLAT_ET — flatten before the close rather
+        1. It is at or past the session flatten time (SESSION_FLAT_ET, or
+           EARLY_CLOSE_FLAT_ET on early-close days; H51) — flatten before the close rather
            than at it, leaving room for the order to fill.
         2. The position was entered on an earlier ET date — it has ALREADY
            carried. This is the catch-up arm: it closes a position that slipped
@@ -2975,7 +3013,7 @@ class SignalLoop:
         entry_date = self._entry_dates.get(ticker)
         if entry_date is not None and entry_date < now.date():
             return True
-        return (now.hour, now.minute) >= SESSION_FLAT_ET
+        return (now.hour, now.minute) >= session_flat_time(now.date())
 
     async def record_forced_exit(
         self,
