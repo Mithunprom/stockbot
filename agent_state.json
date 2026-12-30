@@ -1,6 +1,6 @@
 {
  "current_phase": "CODE RED — Validation Recovery (integrity MET; data_run BLOCKED week 29). W52 program review Dec 21. M3 n=52 (Nov 18–Dec 18): PF=0.871 NOISE (IBR-inflated; strategy-only PF=0.697 n=45), WR=46.2% (24W/28L), net −$522, expectancy −$10.05/trade, max DD $2,074. ENTRY DROUGHT: only 2 entries Dec 11–18 (vs ~16/wk) — Kelly inactive f=−0.2786, hard block −0.25 not tripped. n=100 ETA slips to Feb–Mar 2027. 0 src merges W52; freeze intact. Railway worker week 29.",
- "last_iteration_date": "2026-12-28",
+ "last_iteration_date": "2026-12-30",
  "active_hypothesis": "H42 — RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2→3. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23× break-even) confirms the edge is below cost — not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -243,6 +243,18 @@
    "trailing_30_net": -1415.74,
    "source": "live-snapshot trades.json (last 100 trades); Railway 403 from sandbox",
    "note": "n<100 NOISE. Only 1 new trade since Dec 10 (COIN id 364, probe, -$1.82 session_close, Dec 17). Kelly probation f=-0.0667 n=18. CB not halted. Integrity ALL GREEN Dec 17 21:25 UTC. Watchdog OK. Entry rank 89.5 healthy (n=51)."
+  },
+  "m3_dec29_snapshot": {
+   "window": "Nov 18–Dec 29 (v0.10.0)",
+   "n": 67,
+   "win_rate": 0.478,
+   "pf": 0.914,
+   "net_pnl": -370,
+   "expectancy": -5.52,
+   "median_hold_min": 367,
+   "max_dd_usd": null,
+   "source": "live-snapshot trades.json (last 100 trades, generated 2026-12-30T01:44Z); Railway 403 from sandbox",
+   "note": "n<100 NOISE (PF 0.914 with 95% CI spanning 1.0). 10 new closes since Dec 27: 3 watchdog_force_exit Dec 28 09:50 ET (the carried Dec 24 WFC/SMCI/PFE: net -$7.0), 7 session_close (-$62.9 incl NVDA -$112). 0 open positions, Integrity ALL GREEN, watchdog OK, Kelly normal f=0.288 n=12, CB not halted, entries_today=4. max_dd not recomputed (needs full ledger)."
   }
  },
  "live_data_status": {
@@ -255,11 +267,17 @@
   {
    "id": "H51",
    "title": "Half-day session_close gap — SESSION_FLAT_ET 15:55 ET never reached on early-close days (Dec 24, Nov 27)",
-   "status": "proposed",
+   "status": "needs_data_run",
    "proposed_date": "2026-12-28",
    "freeze_class": "freeze-exempt (exit correctness) — owner/nightly desk to confirm",
    "evidence": "ids 371/372/373 (Dec 24, entered 09:40-09:48 ET) open at Dec 27 snapshot; ids 320/321 (Nov 27 half-day) exited Nov 30 14:41 UTC. Proposed by Program Office; not implemented.",
-   "priority": "high"
+   "priority": "high",
+   "implemented_date": "2026-12-30",
+   "branch": "feat/rnd-H51",
+   "implementation": "src/execution/session_calendar.py (pure early-close calendar: day-after-Thanksgiving, Dec 24 & Jul 3 on Mon-Thu) + SignalLoop._session_boundary_crossed uses min(SESSION_FLAT_ET, session_flat_et(today)). Flatten at 12:55 ET on half-days. Can only move the flatten EARLIER; no risk control loosened. 15 new unit tests (tests/unit/test_session_calendar.py).",
+   "validation": "Unit tests only: 569 pass; the 3 failures (test_exit_calibration x2, test_kelly_entry_block x1) are sandbox-clock dependent (run after 15:55 ET) and also fail on main; all 573 green with the clock pinned to 11:00 ET. No PnL claim: this is an exit-correctness fix, not alpha. Observed cost of the bug: Dec 24 carry WFC/SMCI/PFE net -$7.0 over 2 sessions (n=3, noise) — the harm is unhedged gap exposure (~$15.9k notional over a 4-day holiday weekend), not realised loss.",
+   "needs_data_run_reason": "Optional: confirm via the first live early-close (next: Fri 2027-11-26) that exits tag session_close at 12:55 ET rather than watchdog_force_exit next open. Calendar rule has no tickable-data dependence.",
+   "index_risk_quant_review": "No lookahead/leakage (pure date function). No statistical claim made. Caveat: holiday table is rule-based; unmodelled early closes (ad-hoc, e.g. national mourning) fall back to the pre-existing catch-up arm."
   },
   {
    "id": "H49",
@@ -1176,6 +1194,18 @@
     "config/staging/profit_suggestions.json",
     "agent_state.json"
    ]
+  },
+  {
+   "date": "2026-12-30",
+   "hypothesis_id": "H51",
+   "result": "IMPLEMENTED — PR feat/rnd-H51 (freeze-exempt exit-correctness); live-stat refresh M3 n=67 PF=0.914 NOISE",
+   "tests_status": "569 passed / 3 sandbox-clock-dependent pre-existing failures; 573 passed with clock pinned to 11:00 ET",
+   "files_changed": [
+    "src/execution/session_calendar.py",
+    "src/agents/signal_loop.py",
+    "tests/unit/test_session_calendar.py",
+    "agent_state.json"
+   ]
   }
  ],
  "pending_tasks": [
@@ -1316,5 +1346,7 @@
    "6. H46/H47/H44-diagnostics PRs #141/#143/#145 (freeze-exempt, low risk)",
    "7. H49 PRs #147/#149 + H44 PR #142 — strategy changes, HOLD until n=100"
   ]
- }
+ },
+ "v095_note": "W53 nightly 2026-12-30: H51 implemented (early-close flatten at 12:55 ET). Live: M3 n=67 PF=0.914 WR=47.8% exp -$5.52 (noise, n<100). Carried Dec 24 positions confirmed force-exited Dec 28 09:50 ET by watchdog. Sandbox note: running tests needs pip install of structlog sqlalchemy greenlet pydantic-settings scipy yfinance pyarrow aiosqlite pytest-asyncio + dummy ALPACA/DATABASE/POLYGON env; 3 clock-dependent tests fail after 15:55 ET. Railway worker still outstanding (week 30). Next: H43 cluster merge review, H24/H25 guards.",
+ "active_hypothesis_next": "H51 PR awaiting human review; next nightly pick: H43 IBR fix cluster follow-up or H50 diagnostics (both freeze-exempt, PRs already open)."
 }

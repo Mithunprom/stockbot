@@ -36,6 +36,7 @@ except ImportError:
 from src.data.options_flow import get_options_flow
 from src.execution.alpaca import AlpacaOrderRouter, OrderRequest
 from src.execution.position_manager import PositionManager
+from src.execution.session_calendar import session_flat_et
 from src.execution.position_sizer import (
     SmartPositionSizer,
     SECTOR_MAP,
@@ -2975,7 +2976,9 @@ class SignalLoop:
         entry_date = self._entry_dates.get(ticker)
         if entry_date is not None and entry_date < now.date():
             return True
-        return (now.hour, now.minute) >= SESSION_FLAT_ET
+        # H51: early-close days (13:00 ET) flatten at 12:55, not 15:55.
+        flat_et = min(SESSION_FLAT_ET, session_flat_et(now.date()))
+        return (now.hour, now.minute) >= flat_et
 
     async def record_forced_exit(
         self,
