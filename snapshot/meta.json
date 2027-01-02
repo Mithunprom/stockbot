@@ -1,0 +1,5 @@
+{
+ "generated_at": "2027-01-02T13:09:24.138562+00:00",
+ "source": "github-actions live-snapshot relay",
+ "note": "Read-only mirror of production endpoints for cloud agents whose sandbox cannot reach Railway directly."
+}
