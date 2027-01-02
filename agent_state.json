@@ -1,6 +1,6 @@
 {
  "current_phase": "CODE RED \u2014 Validation Recovery (integrity MET; data_run BLOCKED week 29). W52 program review Dec 21. M3 n=52 (Nov 18\u2013Dec 18): PF=0.871 NOISE (IBR-inflated; strategy-only PF=0.697 n=45), WR=46.2% (24W/28L), net \u2212$522, expectancy \u2212$10.05/trade, max DD $2,074. ENTRY DROUGHT: only 2 entries Dec 11\u201318 (vs ~16/wk) \u2014 Kelly inactive f=\u22120.2786, hard block \u22120.25 not tripped. n=100 ETA slips to Feb\u2013Mar 2027. 0 src merges W52; freeze intact. Railway worker week 29.",
- "last_iteration_date": "2027-01-01",
+ "last_iteration_date": "2027-01-02",
  "active_hypothesis": "H42 \u2014 RESOLVED 2026-11-18. Feature pipeline v3 deployed in v0.10.0 (owner-authorized). All 30 features 0.000e+00 in point_in_time_audit.py. FEATURE_PIPELINE_VERSION bumped 2\u21923. Clean retrain (OOS IC=+0.0078 vs 2bps cost = 0.23\u00d7 break-even) confirms the edge is below cost \u2014 not a serving bug, not a feature fix that recovers alpha. The clean model is pinned via LGBM_MODEL_PATH and expected to lose slowly under Kelly governor. NEW ACTIVE QUESTION: does any alpha exist in this universe/horizon/feature set? Railway worker required for live IC measurement. Next step after Railway enables: measure live IC over 20+ trades under v0.10.0, then decide whether to explore new alpha sources (new universe, new horizon, new features).",
  "metrics_history": {
   "baseline_sharpe": 0.0,
@@ -249,17 +249,23 @@
   "date": "2026-08-13",
   "status": "OK \u2014 live-snapshot relay",
   "note": "Railway blocks datacenter IPs. Cloud routines read the live-snapshot branch; local sessions hit Railway directly.",
-  "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json"
+  "read_from": "https://raw.githubusercontent.com/Mithunprom/stockbot/live-snapshot/snapshot/{health,watchdog,integrity,diagnostics,trades}.json",
+  "last_check": "2027-01-02: Railway 403 from sandbox; live-snapshot relay OK (health ok v0.10.0, watchdog ok, last exit Dec 30 20:55 UTC)."
  },
  "hypothesis_queue": [
   {
    "id": "H51",
    "title": "Half-day session_close gap \u2014 SESSION_FLAT_ET 15:55 ET never reached on early-close days (Dec 24, Nov 27)",
-   "status": "proposed",
+   "status": "implemented_pending_merge",
    "proposed_date": "2026-12-28",
    "freeze_class": "freeze-exempt (exit correctness) \u2014 owner/nightly desk to confirm",
    "evidence": "ids 371/372/373 (Dec 24, entered 09:40-09:48 ET) open at Dec 27 snapshot; ids 320/321 (Nov 27 half-day) exited Nov 30 14:41 UTC. Proposed by Program Office; not implemented.",
-   "priority": "high"
+   "priority": "high",
+   "implemented_date": "2027-01-02",
+   "branch": "feat/rnd-H51-half-day-flatten",
+   "implementation": "src/data/session_calendar.py (is_early_close, session_flat_time); SignalLoop._session_boundary_crossed flattens at 12:55 ET on early-close days. Regular days unchanged.",
+   "tests": "tests/unit/test_session_calendar.py (5 tests) pass; full suite 558 passed, 5 failures identical on main (test_exit_calibration x4, test_kelly_entry_block x1; pre-existing).",
+   "validation": "Unit-level only; no PnL claim. Deterministic calendar logic, no data/leakage exposure."
   },
   {
    "id": "H49",
@@ -1190,6 +1196,18 @@
     "tests/unit/test_ensemble_weights.py",
     "tests/unit/test_forecast_agent.py",
     "config/staging/profit_suggestions.json",
+    "agent_state.json"
+   ]
+  },
+  {
+   "date": "2027-01-02",
+   "hypothesis_id": "H51",
+   "result": "IMPLEMENTED \u2014 freeze-exempt exit-correctness fix; no backtest needed",
+   "tests_status": "558 passed / 5 pre-existing failures same as main",
+   "files_changed": [
+    "src/data/session_calendar.py",
+    "src/agents/signal_loop.py",
+    "tests/unit/test_session_calendar.py",
     "agent_state.json"
    ]
   }
