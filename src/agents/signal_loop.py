@@ -33,6 +33,7 @@ except ImportError:
     torch = None  # type: ignore[assignment]
     _TORCH_AVAILABLE = False
 
+from src.data.session_calendar import session_flat_time
 from src.data.options_flow import get_options_flow
 from src.execution.alpaca import AlpacaOrderRouter, OrderRequest
 from src.execution.position_manager import PositionManager
@@ -2975,7 +2976,8 @@ class SignalLoop:
         entry_date = self._entry_dates.get(ticker)
         if entry_date is not None and entry_date < now.date():
             return True
-        return (now.hour, now.minute) >= SESSION_FLAT_ET
+        # H51: early-close days (13:00 ET) flatten at 12:55, not the unreachable 15:55.
+        return (now.hour, now.minute) >= session_flat_time(now.date(), SESSION_FLAT_ET)
 
     async def record_forced_exit(
         self,
